@@ -1,4 +1,26 @@
 {
+  "1.4.370.0": {
+    "linux": {
+      "url": "https://sdk.lunarg.com/sdk/download/1.4.370.0/linux/vulkansdk-linux-x86_64-1.4.370.0.tar.xz",
+      "sha": "bb620dd5874ca198e07aebaff9a5824af6dc15074927dc93c43dc525bf42fdc4"
+    },
+    "mac": {
+      "url": "https://sdk.lunarg.com/sdk/download/1.4.370.0/mac/vulkansdk-macos-1.4.370.0.zip",
+      "sha": "9129b49478ec1712354b67b48bc862875cde6616eb8477a994c41b3d8aac8348"
+    },
+    "windows": {
+      "url": "https://sdk.lunarg.com/sdk/download/1.4.370.0/windows/vulkansdk-windows-X64-1.4.370.0.exe",
+      "sha": "05b984f7279c82b5e4cee9db326ade1f759230fa07a37f5f1f486f158f3a4102",
+      "runtime_url": "https://sdk.lunarg.com/sdk/download/1.4.370.0/windows/VulkanRT-X64-1.4.370.0-Components.zip",
+      "runtime_sha": "c6da9e9a9cd77302e93fa4d1c5e1bbe7587abad80108d5dbebebe0d9ee9dd82f"
+    },
+    "warm": {
+      "url": "https://sdk.lunarg.com/sdk/download/1.4.370.0/warm/vulkansdk-windows-ARM64-1.4.370.0.exe",
+      "sha": "c74289e4589a77b37f3289dca6cda59bfbb1a0af70c359ece14b823653740e3c",
+      "runtime_url": "https://sdk.lunarg.com/sdk/download/1.4.370.0/warm/VulkanRT-ARM64-1.4.370.0-Components.zip",
+      "runtime_sha": "9bac3ce4cee2c0e2b867dcd801601eb33e21e1db1926dd7013fb7ec2d5880d3a"
+    }
+  },
   "1.4.363.1": {
     "linux": {
       "url": "https://sdk.lunarg.com/sdk/download/1.4.363.1/linux/vulkansdk-linux-x86_64-1.4.363.1.tar.xz",
@@ -349,27 +371,5 @@
       "runtime_sha": "a3cb9e2f29cd32c6478fa40a05a4d94322c2f7d4b4eadada78c55b624c6d4cc2"
     }
   },
-  "1.3.296.0": {
-    "linux": {
-      "url": "https://sdk.lunarg.com/sdk/download/1.3.296.0/linux/vulkansdk-linux-x86_64-1.3.296.0.tar.xz",
-      "sha": "79b0a1593dadc46180526250836f3e53688a9a5fb42a0e5859eb72316dc4d53e"
-    },
-    "mac": {
-      "url": "https://sdk.lunarg.com/sdk/download/1.3.296.0/mac/vulkansdk-macos-1.3.296.0.zip",
-      "sha": "393fd11f65a4001f12fd34fdd009c38045220ca3f735bc686d97822152b0f33c"
-    },
-    "windows": {
-      "url": "https://sdk.lunarg.com/sdk/download/1.3.296.0/windows/VulkanSDK-1.3.296.0-Installer.exe",
-      "sha": "acb4ae0786fd3e558f8b3c36cc3eba91638984217ba8a6795ec64d2f9ffd8c4b",
-      "runtime_url": "https://sdk.lunarg.com/sdk/download/1.3.296.0/windows/VulkanRT-1.3.296.0-Components.zip",
-      "runtime_sha": "e0429f91cf356fe99e381f7d22e568ac81945669f1be1772d933a0d189230452"
-    },
-    "warm": {
-      "url": "https://sdk.lunarg.com/sdk/download/1.3.296.0/warm/InstallVulkanARM64-1.3.296.0.exe",
-      "sha": "457f6f42d1be886fd2131fa6b212167730399e316e7ee33a9a8e9543f7f3ccc2",
-      "runtime_url": "https://sdk.lunarg.com/sdk/download/1.3.296.0/warm/VulkanRT-1.3.296.0-Components.zip",
-      "runtime_sha": "15e5a663de34e93b456cb6d6b84faa1b7e275e9f6da9ec39c234916e94af0797"
-    }
-  },
-  "_latest_version": "1.4.363.1"
+  "_latest_version": "1.4.370.0"
 }
