@@ -1,7 +1,7 @@
 """Tests for Windows SDK registration cleanup using a fake registry."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//vulkan/private:install.bzl", "cleanup_windows_sdk")
+load("//vulkan/private:install.bzl", "cleanup_windows_sdk", "mirror_downloads")
 
 _ROOT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
 _KEY = _ROOT + "\\{12345678-90ab-cdef-1234-567890abcdef}"
@@ -53,5 +53,21 @@ def _cleanup_test_impl(ctx):
 
 _cleanup_test = unittest.make(_cleanup_test_impl)
 
+def _mirror_test_impl(ctx):
+    env = unittest.begin(ctx)
+    for platform in ["linux", "mac", "windows", "warm"]:
+        urls = {platform: "sdk"}
+        checksums = {platform: "sdk_sha"}
+        sdk = {"url": "sdk", "sha": "sdk_sha"}
+        if platform in ["windows", "warm"]:
+            asserts.equals(env, sdk, mirror_downloads(platform, urls, checksums, True))
+            urls[platform + "_runtime"] = "runtime"
+            checksums[platform + "_runtime"] = "rt_sha"
+            sdk.update(runtime_url = "runtime", runtime_sha = "rt_sha")
+        asserts.equals(env, sdk, mirror_downloads(platform, urls, checksums, False))
+    return unittest.end(env)
+
+_mirror_test = unittest.make(_mirror_test_impl)
+
 def install_tests(name):
-    unittest.suite(name, _cleanup_test)
+    unittest.suite(name, _cleanup_test, _mirror_test)
