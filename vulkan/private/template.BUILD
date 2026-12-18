@@ -93,13 +93,19 @@ cc_import(
 
 cc_library(
     name = "slang",
+    # Slang 2025.21 renamed the library. Prefer the versioned file so the
+    # runtime loader finds the name recorded in the linked application.
     # buildifier: disable=constant-glob
     srcs = glob(
         [
-            # Linux
-            "sdk/lib/libslang.so",
-            # macOS
             "sdk/lib/libslang-compiler.*.dylib",
+            "sdk/lib/libslang-compiler.so.*",
+        ],
+        allow_empty = True,
+    ) or glob(
+        [
+            "sdk/lib/libslang.dylib",
+            "sdk/lib/libslang.so",
         ],
         allow_empty = True,
     ),
