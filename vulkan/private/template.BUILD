@@ -193,6 +193,7 @@ vulkan_toolchain(
 toolchain(
     name = "vulkan_sdk_{os}_toolchain",
     exec_compatible_with = [
+        "@platforms//cpu:{cpu}",
         "@platforms//os:{os}",
     ],
     toolchain = ":vulkan_sdk_{os}",
