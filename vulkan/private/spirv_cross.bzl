@@ -4,6 +4,19 @@ spirv-cross wrapper
 
 load("//vulkan:providers.bzl", "ShaderInfo")
 
+# Compiler stage names accepted by Slang and glslc.
+_STAGES = {
+    "vertex": "vert",
+    "fragment": "frag",
+    "pixel": "frag",
+    "compute": "comp",
+    "geometry": "geom",
+    "hull": "tesc",
+    "domain": "tese",
+    "amplification": "task",
+    "unknown": None,
+}
+
 def _spirv_cross_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
 
@@ -13,33 +26,26 @@ def _spirv_cross_impl(ctx):
     output_file = ctx.actions.declare_file(output_name)
 
     args = ctx.actions.args()
-    args.add_all(["--output", output_file])
+
+    # --reflect can consume a following positional argument as its format.
+    args.add_all([input_file, "--output", output_file])
 
     if ctx.attr.backend:
         args.add(ctx.attr.backend, format = "--%s")
 
-    shader_info = ctx.attr.src[ShaderInfo]
-
-    stage = None
-    if ctx.attr.stage:
-        stage = ctx.attr.stage
-    elif shader_info:
-        stage = shader_info.stage
+    shader_info = ctx.attr.src[ShaderInfo] if ShaderInfo in ctx.attr.src else None
+    stage = ctx.attr.stage or (shader_info.stage if shader_info else None)
+    stage = _STAGES.get(stage, stage)
 
     if stage:
         args.add("--stage", stage)
 
-    entry = None
-    if ctx.attr.entry:
-        entry = ctx.attr.entry
-    elif shader_info:
-        entry = shader_info.entry
+    entry = ctx.attr.entry or (shader_info.entry if shader_info else None)
 
     if entry:
         args.add("--entry", entry)
 
     args.add_all(ctx.attr.opts)
-    args.add(input_file)
 
     ctx.actions.run(
         inputs = [input_file],
@@ -75,8 +81,8 @@ spirv_cross = rule(
 
     This rule allows invoking spirv-cross binary bundled with Vulkan SDK.
 
-    Additionally, it integrates with compiler rules (hlsl_shader, glsl_shader, etc) and can inherit entry point
-    and stages from `CompilerInfo`.
+    Accepts a standalone SPIR-V file or a shader target. The entry point and stage default to the values
+    in `ShaderInfo` when available. Otherwise, SPIRV-Cross selects them from the module.
     """,
     attrs = {
         "src": attr.label(

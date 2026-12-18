@@ -19,8 +19,8 @@ def _map_stage(target):
         return "geom"
     elif target.startswith("hs"):
         return "tesc"
-    elif target.startswith("tese"):
-        return "domain"
+    elif target.startswith("ds"):
+        return "tese"
     elif target.startswith("ms"):
         return "mesh"
     elif target.startswith("as"):

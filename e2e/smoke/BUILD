@@ -50,6 +50,24 @@ slang_shader(
     target = "spirv",
 )
 
+spirv_cross(
+    name = "slang_msl",
+    src = ":hello_slang",
+    backend = "msl",
+)
+
+# Expose only the SPIR-V file, without the compiler's ShaderInfo provider.
+filegroup(
+    name = "standalone_spirv",
+    srcs = [":hello_hlsl"],
+)
+
+spirv_cross(
+    name = "standalone_reflection",
+    src = ":standalone_spirv",
+    backend = "reflect",
+)
+
 glsl_shader(
     name = "hello_glsl",
     src = "shader.glsl",
@@ -114,6 +132,8 @@ cc_binary(
     srcs = ["main.c"],
     data = [
         ":database",
+        ":slang_msl",
+        ":standalone_reflection",
     ],
     env = _VULKAN_ENV,
     deps = ["@vk_sdk//:vulkan"],

@@ -69,6 +69,11 @@ def _slang_shader_impl(ctx):
         mnemonic = "SlangCompile",
     )
 
+    # Slang normally renames a single SPIR-V entry point to "main".
+    entry = ctx.attr.entry
+    if ctx.attr.target == "spirv" and entry and "-fvk-use-entrypoint-name" not in ctx.attr.opts + extra_opts:
+        entry = "main"
+
     return [
         DefaultInfo(
             files = depset([compiled_file]),
@@ -78,7 +83,7 @@ def _slang_shader_impl(ctx):
         ),
         ShaderInfo(
             binary = compiled_file,
-            entry = ctx.attr.entry,
+            entry = entry,
             assembly = None,
             reflection = reflection_file if reflection_file else None,
             hash = None,
