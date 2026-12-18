@@ -4,7 +4,7 @@ Vulkan SDK installer.
 
 load("@aspect_bazel_lib//lib:repo_utils.bzl", "repo_utils")
 load("@bazel_skylib//lib:paths.bzl", "paths")
-load(":resolve.bzl", "find_exact", "normalize_version", "resolve_platform")
+load(":resolve.bzl", "PLATFORMS", "find_exact", "normalize_version", "resolve_platform")
 
 # Shared attributes between install_sdk rule and the module extension tag class.
 INSTALL_ATTRS = {
@@ -49,15 +49,13 @@ INSTALL_ATTRS = {
     ),
 }
 
-_MIRROR_PLATFORMS = ("linux_amd64", "darwin_amd64", "darwin_arm64", "windows_amd64", "windows_arm64")
-
 INSTALL_ATTRS.update({
     host: attr.string_dict(
         doc = "Custom SDK download for `{}` with `url` and `sha` (SHA-256).".format(host) + (
             " Include `runtime_url` and `runtime_sha` unless `windows_skip_runtime` is enabled." if host.startswith("windows_") else ""
         ),
     )
-    for host in _MIRROR_PLATFORMS
+    for host in PLATFORMS
 })
 
 def _exec(ctx, cmd):
@@ -190,7 +188,7 @@ def cleanup_windows_sdk(ctx, sdk_path):
         if location and location.lower() == sdk_path.lower():
             ctx.execute(["reg", "delete", key, "/f"])
 
-def _install_windows(ctx, urls, platform):
+def _install_windows(ctx, urls, host):
     ctx.report_progress("Downloading installer...")
     ctx.download(
         urls["url"],
@@ -201,7 +199,7 @@ def _install_windows(ctx, urls, platform):
     skip_rt = ctx.attr.windows_skip_runtime
 
     if not skip_rt:
-        is_arm = platform == "warm"
+        is_arm = host == "windows_arm64"
 
         ctx.report_progress("Downloading runtime...")
         rt_url = urls["runtime_url"]
@@ -277,7 +275,7 @@ def mirror_downloads(host, attrs):
     Returns:
         The host's download dictionary, or None for the bundled catalog.
     """
-    if not any([getattr(attrs, key) for key in _MIRROR_PLATFORMS]):
+    if not any([getattr(attrs, key) for key in PLATFORMS]):
         return None
 
     downloads = getattr(attrs, host, None)
@@ -293,13 +291,10 @@ def mirror_downloads(host, attrs):
     return downloads
 
 def _install_impl(ctx):
-    version = ctx.attr.version
-    if not version:
-        fail("Vulkan SDK version must be specified")
-    version = normalize_version(version)
-    platform, cpu = resolve_platform(ctx)
+    version = normalize_version(ctx.attr.version)
+    host, platform, cpu = resolve_platform(ctx)
 
-    urls = mirror_downloads(repo_utils.platform(ctx), ctx.attr)
+    urls = mirror_downloads(host, ctx.attr)
     if urls == None:
         urls = find_exact(ctx, version).get(platform)
         if not urls:
@@ -313,11 +308,10 @@ def _install_impl(ctx):
     elif repo_utils.is_darwin(ctx):
         _install_macos(ctx, urls, version)
         components = ctx.attr.macos_components
-    elif repo_utils.is_windows(ctx):
-        _install_windows(ctx, urls, platform)
-        components = ctx.attr.windows_components
     else:
-        fail("Unsupported OS: {}".format(platform))
+        # resolve_platform has already rejected hosts other than Linux, macOS and Windows.
+        _install_windows(ctx, urls, host)
+        components = ctx.attr.windows_components
 
     _write_sdk(
         ctx,
@@ -403,7 +397,7 @@ def _check_local_version(ctx, sdk, version):
         fail("Expected Vulkan SDK {}, found {} at '{}'".format(version, release, sdk))
 
 def _local_sdk_impl(ctx):
-    _, cpu = resolve_platform(ctx)
+    _, _, cpu = resolve_platform(ctx)
     root = ctx.attr.path or ctx.os.environ.get("VULKAN_SDK")
     if not root:
         fail("Set VULKAN_SDK or specify path in vulkan_sdk.local() to import an installed Vulkan SDK.")

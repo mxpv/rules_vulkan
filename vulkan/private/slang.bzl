@@ -30,11 +30,8 @@ def _slang_shader_impl(ctx):
     if ctx.attr.lang:
         args.add("-lang", ctx.attr.lang)
 
-    for define in ctx.attr.defines:
-        args.add("-D", define)
-
-    for include in resolve_includes(ctx):
-        args.add("-I", include)
+    args.add_all(ctx.attr.defines, before_each = "-D")
+    args.add_all(resolve_includes(ctx), before_each = "-I")
 
     # Emit reflection data to a file
     reflection_file = None
@@ -86,9 +83,9 @@ def _slang_shader_impl(ctx):
             binary = compiled_file,
             entry = entry,
             assembly = None,
-            reflection = reflection_file if reflection_file else None,
+            reflection = reflection_file,
             hash = None,
-            depfile = depfile_file if depfile_file else None,
+            depfile = depfile_file,
             stage = ctx.attr.stage,
             defines = ctx.attr.defines,
             target = ctx.attr.target if ctx.attr.target else None,

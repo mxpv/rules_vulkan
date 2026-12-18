@@ -7,11 +7,13 @@ VulkanInfo = provider(
     fields = ["dxc", "slangc", "glslc", "spirv_cross", "env", "tools"],
 )
 
+_TOOLS = ["dxc", "slangc", "glslc", "spirv_cross"]
+
 def _vulkan_toolchain_impl(ctx):
     # Stage runfiles both for launchers and at their exec paths for the
     # dynamic loader. Keep the executable File fields available to consumers.
     tools = {}
-    for name in ["dxc", "slangc", "glslc", "spirv_cross"]:
+    for name in _TOOLS:
         info = getattr(ctx.attr, name)[DefaultInfo]
         tools[name] = [info.files_to_run, info.default_runfiles.files]
 
@@ -33,36 +35,20 @@ def _vulkan_toolchain_impl(ctx):
 
 vulkan_toolchain = rule(
     implementation = _vulkan_toolchain_impl,
-    attrs = {
-        "dxc": attr.label(
-            doc = "Path to dxc",
+    attrs = dict({
+        name: attr.label(
+            doc = "Path to {}".format(name),
             executable = True,
             mandatory = True,
             cfg = "exec",
-        ),
-        "slangc": attr.label(
-            doc = "Path to slangc",
-            executable = True,
-            mandatory = True,
-            cfg = "exec",
-        ),
-        "glslc": attr.label(
-            doc = "Path to glslc",
-            executable = True,
-            mandatory = True,
-            cfg = "exec",
-        ),
-        "spirv_cross": attr.label(
-            doc = "Path to spirv_cross",
-            executable = True,
-            mandatory = True,
-            cfg = "exec",
-        ),
+        )
+        for name in _TOOLS
+    }, **{
         "env": attr.string_dict(
             doc = """
             Environment for compiler actions. `$(REPOSITORY)` expands to the toolchain repository's
             path relative to the execution root.
             """,
         ),
-    },
+    }),
 )

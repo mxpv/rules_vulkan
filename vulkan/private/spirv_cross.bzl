@@ -55,6 +55,7 @@ def _spirv_cross_impl(ctx):
         tools = sdk.tools["spirv_cross"],
         env = sdk.env,
         progress_message = "Running spirv-cross on %s" % input_file.basename,
+        mnemonic = "SpirvCross",
     )
 
     return [
