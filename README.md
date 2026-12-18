@@ -12,25 +12,25 @@
 into your builds. It streamlines downloading, installing, and using Vulkan SDKs across major platforms.
 
 - [Documentation](./docs/index.md)
-  + [glsl_shader](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#glsl_shader)
-  + [hlsl_shader](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#hlsl_shader)
-  + [slang_shader](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#slang_shader)
-  + [spirv_cross](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#spirv_cross)
-  + [spirv_opt](./docs/index.md#spirv_opt)
-  + [spirv_val_test](./docs/index.md#spirv_val_test)
-  + [shader_group](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#shader_group)
-  + [download_sdk](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#download_sdk)
-  + [local_sdk](./docs/index.md#local_sdk)
+  + [`glsl_shader`](./docs/index.md#glsl_shader) compiles GLSL shaders with `glslc`.
+  + [`hlsl_shader`](./docs/index.md#hlsl_shader) compiles HLSL shaders to DXIL or SPIR-V with `dxc`.
+  + [`slang_shader`](./docs/index.md#slang_shader) compiles Slang shaders with `slangc`.
+  + [`spirv_cross`](./docs/index.md#spirv_cross) converts SPIR-V to GLSL, HLSL, MSL or reflection JSON.
+  + [`spirv_opt`](./docs/index.md#spirv_opt) optimizes SPIR-V modules with `spirv-opt`.
+  + [`spirv_val_test`](./docs/index.md#spirv_val_test) validates SPIR-V modules with `spirv-val` as a test.
+  + [`shader_group`](./docs/index.md#shader_group) groups shaders, merges their metadata and packages them.
+  + [`install_sdk`](./docs/index.md#install_sdk) downloads and installs a Vulkan SDK (`download_sdk` is an alias).
+  + [`local_sdk`](./docs/index.md#local_sdk) imports a Vulkan SDK already installed on the machine.
 - [Download SDKs](https://vulkan.lunarg.com)
 
 ## Features
 - Fully automated SDK installation.
-- Maintains a list of [currently available](./vulkan/private/versions.bzl) SDK versions on `LunarG` with automated [nightly updates](https://github.com/mxpv/rules_vulkan/actions/workflows/update.yml).
+- Maintains a list of [currently available](./vulkan/private/versions.json) SDK versions on `LunarG` with automated [nightly updates](https://github.com/mxpv/rules_vulkan/actions/workflows/update.yml).
 - Toolchains and rules for [`GLSL`](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#glsl_shader), [`HLSL`](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#hlsl_shader), and [`Slang`](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#slang_shader).
 - Supports optional SDK components such as [Volk](https://github.com/zeux/volk) and [VMA](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator).
-- Unit and integration tests on CI.
+- Runs on Linux (x86_64), macOS (Intel and Apple silicon) and Windows (x64 and ARM64) hosts.
+- Unit and integration tests on CI for Linux, macOS (Apple silicon), Windows x64 and Windows ARM64.
 - Available on [BCR](https://registry.bazel.build/modules/rules_vulkan).
-- A nice-looking AI-generated logo!
 
 
 ## :beginner: Getting started
@@ -49,10 +49,26 @@ use_repo(vulkan_sdk, "vulkan_sdk_1.4.313")
 register_toolchains("@vulkan_sdk_1.4.313//:all")
 ```
 
-Then use it in your `BUILD` files:
+### Using an unreleased revision
+
+To use changes that are not yet published on BCR, pin a commit from GitHub in your `MODULE.bazel`. Overrides
+apply only in the root module.
 
 ```bazel
-load("@rules_vulkan//vulkan:defs.bzl", "hlsl_shader", "glsl_shader")
+bazel_dep(name = "rules_vulkan")
+git_override(
+    module_name = "rules_vulkan",
+    remote = "https://github.com/mxpv/rules_vulkan.git",
+    commit = "<commit SHA>",
+)
+```
+
+### Compiling shaders
+
+Each shader rule compiles one shader with the matching SDK compiler:
+
+```bazel
+load("@rules_vulkan//vulkan:defs.bzl", "glsl_shader", "hlsl_shader")
 
 hlsl_shader(
     name = "hello_hlsl",
@@ -68,6 +84,15 @@ glsl_shader(
     src = "shader.glsl",
     stage = "comp",
 )
+```
+
+### Linking the SDK into applications
+
+The SDK repository also provides C/C++ libraries. Depend on `:vulkan` to link the Vulkan loader, and list compiled
+shaders in `data` to ship them with the application:
+
+```bazel
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 
 cc_binary(
     name = "app",
@@ -75,17 +100,9 @@ cc_binary(
     data = [":hello_hlsl", ":hello_glsl"],
     deps = ["@vulkan_sdk_1.4.313//:vulkan"],
 )
-
-# Since the SDK repo exports all binaries, you can manually wrap any SDK binary not directly exposed
-native_binary(
-    name = "spirv_cross",
-    src = select({
-        "@platforms//os:windows": "@vulkan_sdk_1.4.313//:sdk/Bin/spirv-cross.exe",
-        "//conditions:default": "@vulkan_sdk_1.4.313//:sdk/bin/spirv-cross",
-    }),
-)
-
 ```
+
+`:volk` and `:vma_headers` are available when the matching SDK components are installed.
 
 > [!WARNING]
 > This project is under active development and no API stability is guaranteed until `1.0`. Expect breaking changes
@@ -146,6 +163,20 @@ bazelisk run @vk_sdk//:spirv_val -- --help
 bazelisk run @vk_sdk//:glslc -- --version
 bazelisk run @vk_sdk//:dxc -- --version
 bazelisk run @vk_sdk//:slangc -- -h
+```
+
+The SDK repository exports every file under `sdk/`, so you can wrap a tool that has no predefined target:
+
+```bazel
+load("@bazel_skylib//rules:native_binary.bzl", "native_binary")
+
+native_binary(
+    name = "spirv_dis",
+    src = select({
+        "@platforms//os:windows": "@vk_sdk//:sdk/Bin/spirv-dis.exe",
+        "//conditions:default": "@vk_sdk//:sdk/bin/spirv-dis",
+    }),
+)
 ```
 
 Refer to `e2e` project [here](./e2e/smoke/BUILD) for a more complete setup.
