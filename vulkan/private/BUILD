@@ -72,6 +72,17 @@ bzl_library(
 )
 
 bzl_library(
+    name = "spirv_tools",
+    srcs = ["spirv_tools.bzl"],
+    visibility = ["//vulkan:__subpackages__"],
+    deps = [
+        "//vulkan:providers",
+        "@aspect_bazel_lib//lib:paths",
+        "@bazel_skylib//lib:shell",
+    ],
+)
+
+bzl_library(
     name = "resolve",
     srcs = ["resolve.bzl"],
     visibility = ["//vulkan:__subpackages__"],

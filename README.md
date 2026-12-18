@@ -16,6 +16,8 @@ into your builds. It streamlines downloading, installing, and using Vulkan SDKs 
   + [hlsl_shader](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#hlsl_shader)
   + [slang_shader](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#slang_shader)
   + [spirv_cross](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#spirv_cross)
+  + [spirv_opt](./docs/index.md#spirv_opt)
+  + [spirv_val_test](./docs/index.md#spirv_val_test)
   + [shader_group](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#shader_group)
   + [download_sdk](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#download_sdk)
   + [local_sdk](./docs/index.md#local_sdk)
@@ -92,8 +94,7 @@ native_binary(
 
 ### Using an installed SDK
 
-To use a local Vulkan SDK, set `VULKAN_SDK` to the SDK root and register it in
-`MODULE.bazel` with the same repository name your BUILD files use:
+Set `VULKAN_SDK` to the SDK root and register it in `MODULE.bazel`.
 
 ```bazel
 vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
@@ -102,21 +103,37 @@ use_repo(vulkan_sdk, "vk_sdk")
 register_toolchains("@vk_sdk//:all")
 ```
 
-An explicit path takes precedence over `VULKAN_SDK`, for example
-`vulkan_sdk.local(name = "vk_sdk", path = "C:/VulkanSDK/1.4.313.0")`.
-Point to the directory containing the SDK headers, libraries and tools, such as
-`<version>/x86_64` on Linux or `<version>/macOS` on macOS.
+An explicit `path` overrides `VULKAN_SDK`. The optional `version` checks the
+headers. A fourth component also checks the [SDK release](./docs/index.md#local_sdk).
 
-The optional `version` checks the installed SDK. Use three components to check
-the Vulkan header version. A fourth component also requires the exact SDK
-release in LunarG's `components.xml` installer metadata. Omit `version` to
-accept any compatible installation. Bazel tracks local SDK inputs, but the
-contents depend on the host. Use `vulkan_sdk.toolchain` for a pinned download.
+### Optimizing and validating SPIR-V
 
-The local rule checks for the Vulkan headers, loader library, `glslc`, `dxc`,
-`slangc` and `spirv-cross`. It exposes `:volk` and `:vma_headers` when installed.
-On Windows, applications use the system-provided `vulkan-1.dll`. A missing or
-incomplete SDK fails the build without downloading or modifying the SDK.
+Use `spirv_opt` to produce an optimized binary. Pass shader targets, SPIR-V
+files or groups of SPIR-V shaders to `spirv_val_test`.
+
+```bazel
+load("@rules_vulkan//vulkan:defs.bzl", "spirv_opt", "spirv_val_test")
+
+spirv_opt(
+    name = "optimized",
+    src = ":hello_hlsl",
+    opts = ["-O", "--strip-debug"],
+    target_env = "vulkan1.4",
+)
+
+spirv_val_test(
+    name = "validate_shaders",
+    srcs = [":hello_hlsl", ":optimized"],
+    target_env = "vulkan1.4",
+)
+```
+
+To run the [smoke example](./e2e/smoke/BUILD), start in the repository root.
+
+```bash
+cd e2e/smoke
+bazel test //:validate_shaders --test_output=errors
+```
 
 ### ⚡ Direct Binary Invocation
 
@@ -124,6 +141,8 @@ You can invoke SDK binaries directly using their pre-configured targets:
 
 ```bash
 bazelisk run @vk_sdk//:spirv_cross -- --help
+bazelisk run @vk_sdk//:spirv_opt -- --help
+bazelisk run @vk_sdk//:spirv_val -- --help
 bazelisk run @vk_sdk//:glslc -- --version
 bazelisk run @vk_sdk//:dxc -- --version
 bazelisk run @vk_sdk//:slangc -- -h

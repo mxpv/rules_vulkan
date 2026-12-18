@@ -214,6 +214,59 @@ in `ShaderInfo` when available. Otherwise, SPIRV-Cross selects them from the mod
 | <a id="spirv_cross-stage"></a>stage |  Forces use of a certain shader stage   | String | optional |  `""`  |
 
 
+<a id="spirv_opt"></a>
+
+## spirv_opt
+
+<pre>
+load("@rules_vulkan//vulkan:defs.bzl", "spirv_opt")
+
+spirv_opt(<a href="#spirv_opt-name">name</a>, <a href="#spirv_opt-src">src</a>, <a href="#spirv_opt-out">out</a>, <a href="#spirv_opt-opts">opts</a>, <a href="#spirv_opt-target_env">target_env</a>)
+</pre>
+
+Run spirv-opt on a shader or standalone SPIR-V module.
+
+Pass optimization flags in `opts`, for example `["-O", "--strip-debug"]`.
+The output retains the shader's entry point, stage, defines and target.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="spirv_opt-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="spirv_opt-src"></a>src |  Input SPIR-V binary or shader target.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="spirv_opt-out"></a>out |  Output filename. Defaults to <name>.spv.   | String | optional |  `""`  |
+| <a id="spirv_opt-opts"></a>opts |  Passes and flags for spirv-opt, in order.   | List of strings | optional |  `[]`  |
+| <a id="spirv_opt-target_env"></a>target_env |  Target environment, for example vulkan1.3.   | String | optional |  `""`  |
+
+
+<a id="spirv_val_test"></a>
+
+## spirv_val_test
+
+<pre>
+load("@rules_vulkan//vulkan:defs.bzl", "spirv_val_test")
+
+spirv_val_test(<a href="#spirv_val_test-name">name</a>, <a href="#spirv_val_test-srcs">srcs</a>, <a href="#spirv_val_test-opts">opts</a>, <a href="#spirv_val_test-target_env">target_env</a>)
+</pre>
+
+Validate each distinct SPIR-V module with spirv-val at test time.
+
+Shader groups contribute only their binaries. The test reports every
+invalid module and fails if any validation fails.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="spirv_val_test-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="spirv_val_test-srcs"></a>srcs |  SPIR-V files, shader targets or groups containing only SPIR-V shaders.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | required |  |
+| <a id="spirv_val_test-opts"></a>opts |  Additional arguments to spirv-val.   | List of strings | optional |  `[]`  |
+| <a id="spirv_val_test-target_env"></a>target_env |  Target environment, for example vulkan1.3.   | String | optional |  `""`  |
+
+
 <a id="vulkan_toolchain"></a>
 
 ## vulkan_toolchain
@@ -221,7 +274,7 @@ in `ShaderInfo` when available. Otherwise, SPIRV-Cross selects them from the mod
 <pre>
 load("@rules_vulkan//vulkan:defs.bzl", "vulkan_toolchain")
 
-vulkan_toolchain(<a href="#vulkan_toolchain-name">name</a>, <a href="#vulkan_toolchain-dxc">dxc</a>, <a href="#vulkan_toolchain-env">env</a>, <a href="#vulkan_toolchain-glslc">glslc</a>, <a href="#vulkan_toolchain-slangc">slangc</a>, <a href="#vulkan_toolchain-spirv_cross">spirv_cross</a>)
+vulkan_toolchain(<a href="#vulkan_toolchain-name">name</a>, <a href="#vulkan_toolchain-dxc">dxc</a>, <a href="#vulkan_toolchain-env">env</a>, <a href="#vulkan_toolchain-glslc">glslc</a>, <a href="#vulkan_toolchain-slangc">slangc</a>, <a href="#vulkan_toolchain-spirv_cross">spirv_cross</a>, <a href="#vulkan_toolchain-spirv_opt">spirv_opt</a>, <a href="#vulkan_toolchain-spirv_val">spirv_val</a>)
 </pre>
 
 
@@ -237,6 +290,8 @@ vulkan_toolchain(<a href="#vulkan_toolchain-name">name</a>, <a href="#vulkan_too
 | <a id="vulkan_toolchain-glslc"></a>glslc |  Path to glslc   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="vulkan_toolchain-slangc"></a>slangc |  Path to slangc   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="vulkan_toolchain-spirv_cross"></a>spirv_cross |  Path to spirv_cross   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="vulkan_toolchain-spirv_opt"></a>spirv_opt |  Path to spirv_opt   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
+| <a id="vulkan_toolchain-spirv_val"></a>spirv_val |  Path to spirv_val   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
 
 
 <a id="ShaderGroupInfo"></a>

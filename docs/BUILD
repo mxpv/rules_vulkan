@@ -11,6 +11,8 @@ stardoc(
         "hlsl_shader",
         "slang_shader",
         "spirv_cross",
+        "spirv_opt",
+        "spirv_val_test",
         "install_sdk",
         "local_sdk",
         "download_sdk",

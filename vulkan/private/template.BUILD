@@ -172,6 +172,30 @@ native_binary(
     }),
 )
 
+# A local SDK may have only the compilers. Keep the other targets usable.
+_SPIRV_TOOLS = {
+    tool: glob(
+        [
+            "sdk/Bin/" + tool + ".exe",
+            "sdk/bin/" + tool,
+        ],
+        allow_empty = True,
+    )
+    for tool in [
+        "spirv-opt",
+        "spirv-val",
+    ]
+}
+
+[
+    native_binary(
+        name = tool.replace("-", "_"),
+        src = files[0],
+    )
+    for tool, files in _SPIRV_TOOLS.items()
+    if files
+]
+
 #
 # Vulkan toolchain
 #
@@ -188,6 +212,8 @@ vulkan_toolchain(
     glslc = ":glslc",
     slangc = ":slangc",
     spirv_cross = ":spirv_cross",
+    spirv_opt = ":spirv_opt" if _SPIRV_TOOLS["spirv-opt"] else None,
+    spirv_val = ":spirv_val" if _SPIRV_TOOLS["spirv-val"] else None,
 )
 
 toolchain(
