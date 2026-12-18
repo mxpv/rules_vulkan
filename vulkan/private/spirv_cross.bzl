@@ -46,6 +46,8 @@ def _spirv_cross_impl(ctx):
         outputs = [output_file],
         arguments = [args],
         executable = sdk.spirv_cross,
+        tools = sdk.tools["spirv_cross"],
+        env = sdk.env,
         progress_message = "Running spirv-cross on %s" % input_file.basename,
     )
 
