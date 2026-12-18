@@ -106,7 +106,9 @@ jobs:
           repository-cache: true
       - name: Install Vulkan software driver
         if: runner.os == 'Linux'
-        run: sudo apt-get install -y mesa-vulkan-drivers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers
       - name: Test direct binary invocation
         run: |
           bazelisk run @vk_sdk//:spirv_cross -- --help
