@@ -197,8 +197,8 @@ spirv-cross build target.
 
 This rule allows invoking spirv-cross binary bundled with Vulkan SDK.
 
-Additionally, it integrates with compiler rules (hlsl_shader, glsl_shader, etc) and can inherit entry point
-and stages from `CompilerInfo`.
+Accepts a standalone SPIR-V file or a shader target. The entry point and stage default to the values
+in `ShaderInfo` when available. Otherwise, SPIRV-Cross selects them from the module.
 
 **ATTRIBUTES**
 
