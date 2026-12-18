@@ -18,47 +18,23 @@ INSTALL_ATTRS = {
     ),
     "urls": attr.string_dict(
         doc = """
-            Custom URLs and SHA256 checksums for the Vulkan SDK.
+            Custom SDK download URLs keyed by platform (`linux`, `mac`, `windows`, or `warm`).
+            Supply matching checksums in `sha256`. On Windows, include `windows_runtime` or
+            `warm_runtime` for the runtime ZIP unless `windows_skip_runtime` is enabled.
+            Keep the original runtime ZIP filename so the installer can locate its contents.
+            When both dictionaries are empty, the SDK is resolved from the bundled `versions.json`.
 
-            This allows using a custom mirror for Vulkan SDKs instead of LunarG. When not specified, the SDK
-            is downloaded from the default LunarG mirrors using the bundled `versions.json`.
-
-            A separate download URL and SHA256 checksum is required for each platform. LunarG currently uses
-            the following platform keys:
-            - `windows` - Windows x86-64
-            - `warm` - Windows ARM64
-            - `mac` - macOS
-            - `linux` - Linux
-
-            Each entry must provide `url` and `sha` fields. On Windows platforms, `runtime_url` and
-            `runtime_sha` can be used to provide URLs for the Vulkan runtime package.
-
-            Example:
             ```bazel
-            custom_urls = {
-                "linux": {
-                    "url": "https://sdk.lunarg.com/sdk/download/1.4.313.0/linux/vulkansdk-linux-x86_64-1.4.313.0.tar.xz",
-                    "sha": "4e957b66ade85eeaee95932aa7e3b45aea64db373c58a5eaefc8228cc71445c2",
-                },
-                "mac": {
-                    "url": "https://sdk.lunarg.com/sdk/download/1.4.313.0/mac/vulkansdk-macos-1.4.313.0.zip",
-                    "sha": "782a966ef4d5d68acaa933ff45215df2e34f286df8f6077270202f218110dc20",
-                },
-                "windows": {
-                    "url": "https://sdk.lunarg.com/sdk/download/1.4.313.0/windows/vulkansdk-windows-X64-1.4.313.0.exe",
-                    "sha": "b643ca8ab4aea5c47b9c4e021a0b33b3a13871bf1d8131e162a9e48c257c4694",
-                    "runtime_url": "https://sdk.lunarg.com/sdk/download/1.4.313.0/windows/VulkanRT-X64-1.4.313.0-Components.zip",
-                    "runtime_sha": "e8d37913185142270a2bc1b3e1f8f498a4edf47405fddda666f2f38b30ca944b",
-                },
-                "warm": {
-                    "url": "https://sdk.lunarg.com/sdk/download/1.4.313.0/warm/vulkansdk-windows-ARM64-1.4.313.0.exe",
-                    "sha": "b19a8683df982d302fec07c110962153f02a2e5cf1e5118ff72d8532aa5fc567",
-                    "runtime_url": "https://sdk.lunarg.com/sdk/download/1.4.313.0/warm/VulkanRT-ARM64-1.4.313.0-Components.zip",
-                    "runtime_sha": "6335a8d6b7ab85861025c2546f5f52384ff18a6d9346d350c2a0bf3b7524829a",
-                },
-            }
+            vulkan_sdk.toolchain(
+                version = "1.4.313",
+                urls = {"linux": "https://mirror.example/vulkansdk-linux-x86_64-1.4.313.0.tar.xz"},
+                sha256 = {"linux": "4e957b66ade85eeaee95932aa7e3b45aea64db373c58a5eaefc8228cc71445c2"},
+            )
             ```
             """,
+    ),
+    "sha256": attr.string_dict(
+        doc = "SHA-256 checksums for custom SDK and runtime downloads, keyed the same way as `urls`.",
     ),
     "windows_components": attr.string_list(
         default = [],
@@ -331,16 +307,43 @@ def _add_optional_targets(attrs, components, is_linux = False):
     if is_linux or "com.lunarg.vulkan.volk" in components:
         attrs["{volk_target}"] = _VOLK_TARGET
 
+def mirror_downloads(platform, urls, sha256, skip_runtime):
+    """Resolve custom SDK downloads into the same format as versions.json.
+
+    Args:
+        platform: LunarG platform key.
+        urls: Download URLs by platform and package.
+        sha256: Matching SHA-256 checksums.
+        skip_runtime: Whether to skip the Windows runtime ZIP.
+
+    Returns:
+        The SDK and optional runtime download details for this platform.
+    """
+    keys = {platform: ""}
+    if platform in ("windows", "warm") and not skip_runtime:
+        keys[platform + "_runtime"] = "runtime_"
+
+    downloads = {}
+    for key, prefix in keys.items():
+        if not urls.get(key) or not sha256.get(key):
+            fail("Custom SDK downloads require both urls and sha256 for '{}'".format(key))
+        downloads[prefix + "url"] = urls[key]
+        downloads[prefix + "sha"] = sha256[key]
+    return downloads
+
 def _install_impl(ctx):
     version = ctx.attr.version
     if not version:
         fail("Vulkan SDK version must be specified")
     version = normalize_version(version)
 
-    # Fetch the list of download URLs for the provided SDK version
-    urls = ctx.attr.urls
-    if not urls:
-        # Fetch URLs for known SDK versions
+    if ctx.attr.urls or ctx.attr.sha256:
+        urls = {
+            key: mirror_downloads(key, ctx.attr.urls, ctx.attr.sha256, ctx.attr.windows_skip_runtime)
+            for key in ["linux", "mac", "windows", "warm"]
+            if key in ctx.attr.urls or key in ctx.attr.sha256
+        }
+    else:
         urls = find_exact(ctx, version)
 
     # Fetch URLs for the current platform
