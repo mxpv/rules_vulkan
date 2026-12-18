@@ -4,25 +4,8 @@ Module to resolve download URL and checksum from the provided SDK version.
 
 load("@aspect_bazel_lib//lib:repo_utils.bzl", "repo_utils")
 
-def load_versions(ctx):
-    """Load versions from versions.json file.
-
-    This function reads and parses the versions.json file using the repository context.
-
-    Args:
-        ctx: Repository context (only available in repository rules).
-
-    Returns:
-        A dictionary of SDK versions with their download URLs and checksums.
-    """
-    versions_json = ctx.read(Label("//vulkan/private:versions.json"))
-    versions_data = json.decode(versions_json)
-
-    # Filter out metadata keys (e.g., "_latest_version") - only return actual SDK versions
-    return {k: v for k, v in versions_data.items() if not k.startswith("_")}
-
 # LunarG's Linux archive contains only x86_64 binaries.
-_PLATFORMS = {
+PLATFORMS = {
     "darwin_amd64": ("mac", "x86_64"),
     "darwin_arm64": ("mac", "aarch64"),
     "linux_amd64": ("linux", "x86_64"),
@@ -31,18 +14,19 @@ _PLATFORMS = {
 }
 
 def resolve_platform(ctx):
-    """Return the LunarG download key and the Bazel execution CPU for this host.
+    """Return the host, the LunarG download key and the Bazel execution CPU for this host.
 
     Args:
         ctx: Repository context.
 
     Returns:
-        A pair of platform and CPU names.
+        A tuple of host (as returned by repo_utils.platform), platform and CPU names.
     """
     host = repo_utils.platform(ctx)
-    if host not in _PLATFORMS:
+    if host not in PLATFORMS:
         fail("Unsupported Vulkan SDK platform: {}".format(host))
-    return _PLATFORMS[host]
+    platform, cpu = PLATFORMS[host]
+    return host, platform, cpu
 
 def normalize_version(version):
     """
@@ -60,18 +44,20 @@ def normalize_version(version):
 
 def find_exact(ctx, version):
     """
-    Find exact record in the VERSIONS table from the provided version and OS/arch retrieved from the `ctx`
+    Find the exact record for the provided version in versions.json.
 
     Args:
-        ctx: Repository context.
+        ctx: Repository context (only available in repository rules).
         version: exact version string to fetch info.
 
     Returns:
         A dictionary with URLs for each supported platform.
-	Note: LunarG may release patch releases for certain platforms, so some platform entries might be missing.
+        Note: LunarG may release patch releases for certain platforms, so some platform entries might be missing.
     """
-    versions = load_versions(ctx)
-    platforms = versions.get(version, None)
+    versions = json.decode(ctx.read(Label("//vulkan/private:versions.json")))
+
+    # Metadata keys (e.g., "_latest_version") start with "_" and never match an SDK version.
+    platforms = versions.get(version, None) if not version.startswith("_") else None
     if not platforms:
         fail("Unsupported Vulkan SDK version: {}".format(version))
 

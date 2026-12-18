@@ -8,25 +8,16 @@ load("//vulkan/private:common.bzl", "resolve_includes")
 
 # Normalize stage names
 # See https://github.com/KhronosGroup/SPIRV-Cross/blob/d8e3e2b141b8c8a167b2e3984736a6baacff316c/main.cpp#L1151
-def _map_stage(target):
-    if target.startswith("vs"):
-        return "vert"
-    elif target.startswith("ps"):
-        return "frag"
-    elif target.startswith("cs"):
-        return "comp"
-    elif target.startswith("gs"):
-        return "geom"
-    elif target.startswith("hs"):
-        return "tesc"
-    elif target.startswith("ds"):
-        return "tese"
-    elif target.startswith("ms"):
-        return "mesh"
-    elif target.startswith("as"):
-        return "task"
-    else:
-        return "unknown"
+_STAGES = {
+    "vs": "vert",
+    "ps": "frag",
+    "cs": "comp",
+    "gs": "geom",
+    "hs": "tesc",
+    "ds": "tese",
+    "ms": "mesh",
+    "as": "task",
+}
 
 def _hlsl_shader_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
@@ -49,11 +40,8 @@ def _hlsl_shader_impl(ctx):
         args.add("-E", ctx.attr.entry)
 
     # Append macro defines
-    for define in ctx.attr.defines:
-        args.add("-D", define)
-
-    for include in resolve_includes(ctx):
-        args.add("-I", include)
+    args.add_all(ctx.attr.defines, before_each = "-D")
+    args.add_all(resolve_includes(ctx), before_each = "-I")
 
     # Specify root signature from #define
     if ctx.attr.def_root_sig:
@@ -111,11 +99,11 @@ def _hlsl_shader_impl(ctx):
         ShaderInfo(
             binary = compiled_file,
             entry = ctx.attr.entry,
-            assembly = asm_file if asm_file else None,
-            reflection = reflection_file if reflection_file else None,
-            hash = hash_file if hash_file else None,
+            assembly = asm_file,
+            reflection = reflection_file,
+            hash = hash_file,
             depfile = None,
-            stage = _map_stage(ctx.attr.target),
+            stage = _STAGES.get(ctx.attr.target[:2], "unknown"),
             defines = ctx.attr.defines,
             target = ctx.attr.target,
         ),

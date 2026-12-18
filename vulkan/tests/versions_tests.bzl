@@ -31,7 +31,10 @@ normalize_version_test = unittest.make(_normalize_version_test_impl)
 
 def _platform_test_impl(ctx):
     env = unittest.begin(ctx)
-    for arch, expected in [("AMD64", ("windows", "x86_64")), ("ARM64", ("warm", "aarch64"))]:
+    for arch, expected in [
+        ("AMD64", ("windows_amd64", "windows", "x86_64")),
+        ("ARM64", ("windows_arm64", "warm", "aarch64")),
+    ]:
         os = struct(name = "Windows", environ = {"PROCESSOR_ARCHITECTURE": arch})
         asserts.equals(env, expected, resolve_platform(struct(os = os)))
     return unittest.end(env)

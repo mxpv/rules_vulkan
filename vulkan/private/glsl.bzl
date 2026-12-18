@@ -20,11 +20,8 @@ def _glsl_shader_impl(ctx):
         "-fshader-stage={}".format(ctx.attr.stage),
     ])
 
-    for define in ctx.attr.defines:
-        args.add(define, format = "-D%s")
-
-    for include in resolve_includes(ctx):
-        args.add("-I", include)
+    args.add_all(ctx.attr.defines, format_each = "-D%s")
+    args.add_all(resolve_includes(ctx), before_each = "-I")
 
     if ctx.attr.std:
         args.add(ctx.attr.std, format = "-std=%s")
