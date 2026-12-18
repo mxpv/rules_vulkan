@@ -233,7 +233,7 @@ vulkan_toolchain(<a href="#vulkan_toolchain-name">name</a>, <a href="#vulkan_too
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="vulkan_toolchain-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="vulkan_toolchain-dxc"></a>dxc |  Path to dxc   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
-| <a id="vulkan_toolchain-env"></a>env |  Environment to be passed to executables.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
+| <a id="vulkan_toolchain-env"></a>env |  Environment for compiler actions. `$(REPOSITORY)` expands to the toolchain repository's path relative to the execution root.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
 | <a id="vulkan_toolchain-glslc"></a>glslc |  Path to glslc   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="vulkan_toolchain-slangc"></a>slangc |  Path to slangc   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="vulkan_toolchain-spirv_cross"></a>spirv_cross |  Path to spirv_cross   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
