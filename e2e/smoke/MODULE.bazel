@@ -22,6 +22,10 @@ vulkan_sdk.toolchain(
         "com.lunarg.vulkan.debug",
     ],
 )
-use_repo(vulkan_sdk, "vk_sdk")
+vulkan_sdk.local(
+    name = "local_sdk",
+    version = "1.4.313",
+)
+use_repo(vulkan_sdk, "local_sdk", "vk_sdk")
 
 register_toolchains("@vk_sdk//:all")

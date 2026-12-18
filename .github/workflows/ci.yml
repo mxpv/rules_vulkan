@@ -119,3 +119,10 @@ jobs:
         run: bazelisk run :app --verbose_failures
       - name: Run volk smoke test
         run: bazelisk run :volk_app --verbose_failures
+      - name: Build with the installed SDK
+        run: |
+          bazelisk build :sdk_path
+          bazelisk build --repository_disable_download \
+            --repo_env=VULKAN_SDK="$(cat bazel-bin/sdk_path.txt)" \
+            --extra_toolchains=@local_sdk//:all \
+            :database @local_sdk//:vulkan @local_sdk//:volk

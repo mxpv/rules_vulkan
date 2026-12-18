@@ -12,6 +12,7 @@ stardoc(
         "slang_shader",
         "spirv_cross",
         "install_sdk",
+        "local_sdk",
         "download_sdk",
         "shader_group",
 

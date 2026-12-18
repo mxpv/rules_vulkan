@@ -3,6 +3,7 @@ Vulkan SDK installer.
 """
 
 load("@aspect_bazel_lib//lib:repo_utils.bzl", "repo_utils")
+load("@bazel_skylib//lib:paths.bzl", "paths")
 load(":resolve.bzl", "find_exact", "normalize_version", "resolve_platform")
 
 # Shared attributes between install_sdk rule and the module extension tag class.
@@ -84,7 +85,7 @@ def _exec(ctx, cmd):
         ]))
     return result
 
-def _install_linux(ctx, urls, version, attrs):
+def _install_linux(ctx, urls, version):
     ctx.report_progress("Downloading and unpacking tarball...")
     ctx.download_and_extract(
         urls["url"],
@@ -95,12 +96,7 @@ def _install_linux(ctx, urls, version, attrs):
 
     ctx.symlink("unpack/x86_64/", "sdk")
 
-    attrs.update({
-        "{os}": "linux",
-        "{sdk_root}": str(ctx.path("sdk")),
-    })
-
-def _install_macos(ctx, urls, version, attrs):
+def _install_macos(ctx, urls, version):
     ctx.report_progress("Downloading installer...")
     ctx.download_and_extract(
         urls["url"],
@@ -138,11 +134,6 @@ def _install_macos(ctx, urls, version, attrs):
             fail("Vulkan SDK installer exited 0 but produced no output at unpack/macOS.")
 
         ctx.symlink("unpack/macOS/", "sdk")
-
-    attrs.update({
-        "{os}": "macos",
-        "{sdk_root}": str(ctx.path("sdk")),
-    })
 
 _UNINSTALL_ROOT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
 
@@ -199,7 +190,7 @@ def cleanup_windows_sdk(ctx, sdk_path):
         if location and location.lower() == sdk_path.lower():
             ctx.execute(["reg", "delete", key, "/f"])
 
-def _install_windows(ctx, urls, platform, attrs):
+def _install_windows(ctx, urls, platform):
     ctx.report_progress("Downloading installer...")
     ctx.download(
         urls["url"],
@@ -256,11 +247,6 @@ def _install_windows(ctx, urls, platform, attrs):
     ]
     _exec(ctx, cmd)
 
-    attrs.update({
-        "{os}": "windows",
-        "{sdk_root}": str(ctx.path("sdk")),
-    })
-
 _VMA_TARGET = """\
 cc_library(
     name = "vma_headers",
@@ -280,23 +266,6 @@ cc_library(
     includes = ["sdk/include"],
     deps = [":vulkan_headers"],
 )"""
-
-def _add_optional_targets(attrs, components, is_linux = False):
-    """Populates optional VMA and volk target substitutions based on requested components.
-
-    On Linux, both targets are always included since the tarball bundles them. On Windows and macOS,
-    they are only included when the corresponding installer component is requested.
-
-    Args:
-        attrs: Template substitution dict to update.
-        components: List of component identifiers requested for the current platform.
-        is_linux: If True, all optional targets are included unconditionally.
-    """
-    if is_linux or "com.lunarg.vulkan.vma" in components:
-        attrs["{vma_target}"] = _VMA_TARGET
-
-    if is_linux or "com.lunarg.vulkan.volk" in components:
-        attrs["{volk_target}"] = _VOLK_TARGET
 
 def mirror_downloads(host, attrs):
     """Select the mirror for the host, or use the bundled catalog if none are configured.
@@ -336,31 +305,136 @@ def _install_impl(ctx):
         if not urls:
             fail("Download URLs not found for platform {} and SDK {}".format(platform, version))
 
-    attrs = {
-        "{os}": "",
-        "{cpu}": cpu,
-        "{sdk_root}": "",
-        "{windows_skip_runtime}": str(ctx.attr.windows_skip_runtime),
-        "{vma_target}": "",
-        "{volk_target}": "",
-    }
-
     if repo_utils.is_linux(ctx):
-        _install_linux(ctx, urls, version, attrs)
-        _add_optional_targets(attrs, [], is_linux = True)
+        _install_linux(ctx, urls, version)
+
+        # The Linux archive bundles both optional components.
+        components = ["com.lunarg.vulkan.vma", "com.lunarg.vulkan.volk"]
     elif repo_utils.is_darwin(ctx):
-        _install_macos(ctx, urls, version, attrs)
-        _add_optional_targets(attrs, ctx.attr.macos_components)
+        _install_macos(ctx, urls, version)
+        components = ctx.attr.macos_components
     elif repo_utils.is_windows(ctx):
-        _install_windows(ctx, urls, platform, attrs)
-        _add_optional_targets(attrs, ctx.attr.windows_components)
+        _install_windows(ctx, urls, platform)
+        components = ctx.attr.windows_components
     else:
         fail("Unsupported OS: {}".format(platform))
 
-    ctx.template("BUILD", ctx.attr.build_file, executable = False, substitutions = attrs)
+    _write_sdk(
+        ctx,
+        cpu,
+        has_vma = "com.lunarg.vulkan.vma" in components,
+        has_volk = "com.lunarg.vulkan.volk" in components,
+        skip_runtime = ctx.attr.windows_skip_runtime,
+    )
+
+def inspect_local_sdk(ctx, sdk):
+    """Check the SDK layout and track files that affect the generated targets.
+
+    Args:
+        ctx: Repository context.
+        sdk: Path to the SDK root.
+
+    Returns:
+        Missing required files and availability of optional components.
+    """
+
+    def installed(name):
+        path = sdk.get_child(name)
+        if hasattr(ctx, "watch"):
+            ctx.watch(path)
+        return path.exists
+
+    windows = repo_utils.is_windows(ctx)
+    binary = "Bin/{}.exe" if windows else "bin/{}"
+    required = ["include/vulkan/vulkan.h", "include/vulkan/vulkan_core.h"] + [
+        binary.format(tool)
+        for tool in ["glslc", "dxc", "slangc", "spirv-cross"]
+    ]
+    if windows:
+        required.append("Lib/vulkan-1.lib")
+    else:
+        required.append("lib/libvulkan.dylib" if repo_utils.is_darwin(ctx) else "lib/libvulkan.so")
+
+    volk_lib = "Lib/volk.lib" if windows else "lib/libvolk.a"
+    return struct(
+        missing = [f for f in required if not installed(f)],
+        has_vma = installed("include/vma/vk_mem_alloc.h"),
+        has_volk = installed("include/volk/volk.h") and installed(volk_lib),
+    )
+
+def header_version(header):
+    """Extract the Vulkan version from the generated header macros.
+
+    Args:
+        header: Contents of vulkan_core.h.
+
+    Returns:
+        The major.minor.patch version, or None for an unrecognized header.
+    """
+    patch = header.partition("#define VK_HEADER_VERSION ")[2].partition("\n")[0].strip()
+    complete = header.partition("#define VK_HEADER_VERSION_COMPLETE ")[2].partition("\n")[0]
+    parts = complete.partition("VK_MAKE_API_VERSION(")[2].partition(")")[0].split(",")
+    if len(parts) != 4 or not patch.isdigit():
+        return None
+    return ".".join([parts[1].strip(), parts[2].strip(), patch])
+
+def _check_local_version(ctx, sdk, version):
+    parts = version.split(".")
+    if len(parts) not in (3, 4) or not all([part.isdigit() for part in parts]):
+        fail("Expected a Vulkan SDK version of the form X.Y.Z or X.Y.Z.W, got '{}'".format(version))
+    actual = header_version(ctx.read(sdk.get_child("include/vulkan/vulkan_core.h")))
+    if not actual:
+        fail("Cannot determine the Vulkan header version at '{}'".format(sdk))
+    if actual != ".".join(parts[:3]):
+        fail("Expected Vulkan SDK {}, found headers for {} at '{}'".format(version, actual, sdk))
+    if len(parts) == 3:
+        return
+
+    # Vulkan headers don't identify the SDK packaging revision.
+    root = sdk.dirname if repo_utils.is_darwin(ctx) else sdk
+    manifest = root.get_child("components.xml")
+    release = ""
+    if manifest.exists:
+        package = ctx.read(manifest).partition("<Name>com.lunarg.vulkan</Name>")[2].partition("</Package>")[0]
+        release = package.partition("<Version>")[2].partition("</Version>")[0].strip()
+    if not release:
+        fail("Cannot verify SDK revision {} without LunarG metadata at '{}'. Use {} to check only the headers.".format(version, manifest, actual))
+    if release != version:
+        fail("Expected Vulkan SDK {}, found {} at '{}'".format(version, release, sdk))
+
+def _local_sdk_impl(ctx):
+    _, cpu = resolve_platform(ctx)
+    root = ctx.attr.path or ctx.os.environ.get("VULKAN_SDK")
+    if not root:
+        fail("Set VULKAN_SDK or specify path in vulkan_sdk.local() to import an installed Vulkan SDK.")
+    if not paths.is_absolute(root.replace("\\", "/")):
+        fail("Expected an absolute Vulkan SDK path, got '{}'".format(root))
+
+    sdk = ctx.path(root)
+    if not sdk.exists:
+        fail("Vulkan SDK directory does not exist at '{}'".format(sdk))
+    layout = inspect_local_sdk(ctx, sdk)
+    if layout.missing:
+        fail("Incomplete Vulkan SDK at '{}'. Missing {}".format(sdk, ", ".join(layout.missing)))
+    if ctx.attr.version:
+        _check_local_version(ctx, sdk, ctx.attr.version)
+
+    ctx.symlink(sdk, "sdk")
+    _write_sdk(ctx, cpu, has_vma = layout.has_vma, has_volk = layout.has_volk, skip_runtime = True)
+
+def _write_sdk(ctx, cpu, has_vma, has_volk, skip_runtime):
+    sdk_root = str(ctx.path("sdk"))
+    os = "macos" if repo_utils.is_darwin(ctx) else repo_utils.os(ctx)
+    ctx.template("BUILD", ctx.attr.build_file, executable = False, substitutions = {
+        "{os}": os,
+        "{cpu}": cpu,
+        "{sdk_root}": sdk_root,
+        "{windows_skip_runtime}": str(skip_runtime),
+        "{vma_target}": _VMA_TARGET if has_vma else "",
+        "{volk_target}": _VOLK_TARGET if has_volk else "",
+    })
 
     # Generate env.bzl with SDK paths and environment variables to unlock access to validation layers.
-    sdk_root = attrs["{sdk_root}"]
     if repo_utils.is_windows(ctx):
         layer_path = sdk_root + "/Bin"
     else:
@@ -377,6 +451,22 @@ def _install_impl(ctx):
         'MOLTENVK_ICD = "{}"'.format(moltenvk_icd),
         "",
     ]))
+
+local_sdk = repository_rule(
+    implementation = _local_sdk_impl,
+    local = True,
+    environ = ["VULKAN_SDK"],
+    doc = """
+    Imports an installed Vulkan SDK from an absolute path or the VULKAN_SDK
+    environment variable. The SDK must contain the Vulkan headers, loader
+    library, glslc, dxc, slangc and spirv-cross. Windows uses the system runtime.
+    """,
+    attrs = {
+        "path": attr.string(doc = "Absolute SDK root. Defaults to the VULKAN_SDK environment variable."),
+        "version": attr.string(doc = "Check X.Y.Z against Vulkan headers. X.Y.Z.W also requires matching LunarG installer metadata."),
+        "build_file": attr.label(default = Label("//vulkan/private:template.BUILD")),
+    },
+)
 
 install_sdk = repository_rule(
     implementation = _install_impl,
