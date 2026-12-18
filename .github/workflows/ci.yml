@@ -119,6 +119,8 @@ jobs:
           bazelisk run @vk_sdk//:slangc -- -h
       - name: Optimize and validate SPIR-V
         run: bazelisk test :validate_shaders --test_output=errors
+      - name: Test the Slang C++ API
+        run: bazelisk test :slang_test --test_output=errors
       - name: Run e2e smoke test
         run: bazelisk run :app --verbose_failures
       - name: Run volk smoke test

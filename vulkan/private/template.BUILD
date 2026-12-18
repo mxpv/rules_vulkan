@@ -103,6 +103,11 @@ cc_library(
         ],
         allow_empty = True,
     ),
+    hdrs = glob(
+        ["sdk/include/slang/**/*.h"],
+        allow_empty = True,
+    ),
+    strip_include_prefix = "sdk/include",
     deps = select({
         "@platforms//os:windows": [":slang_dll"],
         "//conditions:default": [],
