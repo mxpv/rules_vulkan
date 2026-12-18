@@ -294,11 +294,25 @@ This is useful for building all kind of shader databases.
 <pre>
 load("@rules_vulkan//vulkan:defs.bzl", "download_sdk")
 
-download_sdk(<a href="#download_sdk-name">name</a>, <a href="#download_sdk-build_file">build_file</a>, <a href="#download_sdk-macos_components">macos_components</a>, <a href="#download_sdk-sha256">sha256</a>, <a href="#download_sdk-urls">urls</a>, <a href="#download_sdk-version">version</a>, <a href="#download_sdk-windows_components">windows_components</a>,
-             <a href="#download_sdk-windows_skip_runtime">windows_skip_runtime</a>)
+download_sdk(<a href="#download_sdk-name">name</a>, <a href="#download_sdk-build_file">build_file</a>, <a href="#download_sdk-darwin_amd64">darwin_amd64</a>, <a href="#download_sdk-darwin_arm64">darwin_arm64</a>, <a href="#download_sdk-linux_amd64">linux_amd64</a>, <a href="#download_sdk-macos_components">macos_components</a>, <a href="#download_sdk-version">version</a>,
+             <a href="#download_sdk-windows_amd64">windows_amd64</a>, <a href="#download_sdk-windows_arm64">windows_arm64</a>, <a href="#download_sdk-windows_components">windows_components</a>, <a href="#download_sdk-windows_skip_runtime">windows_skip_runtime</a>)
 </pre>
 
 Downloads and installs the Vulkan SDK for the current platform (Windows, Linux, macOS).
+
+To use a mirror, provide one dictionary per host OS and architecture. Keep the original
+runtime ZIP filename on Windows. If any mirror is configured, the current host must have
+an entry. Omit all mirror entries to use the bundled `versions.json`.
+
+```bazel
+vulkan_sdk.toolchain(
+    version = "1.4.313",
+    linux_amd64 = {
+        "url": "https://mirror.example/vulkansdk-linux-x86_64-1.4.313.0.tar.xz",
+        "sha": "4e957b66ade85eeaee95932aa7e3b45aea64db373c58a5eaefc8228cc71445c2",
+    },
+)
+```
 
 These rely on command line installation described in "Getting started" docs on LunarG.
 - https://vulkan.lunarg.com/doc/view/1.3.283.0/mac/getting_started.html
@@ -310,10 +324,13 @@ These rely on command line installation described in "Getting started" docs on L
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="download_sdk-name"></a>name |  A unique name for this repository.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="download_sdk-build_file"></a>build_file |  -   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `"@rules_vulkan//vulkan/private:template.BUILD"`  |
+| <a id="download_sdk-darwin_amd64"></a>darwin_amd64 |  Custom SDK download for `darwin_amd64` with `url` and `sha` (SHA-256).   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
+| <a id="download_sdk-darwin_arm64"></a>darwin_arm64 |  Custom SDK download for `darwin_arm64` with `url` and `sha` (SHA-256).   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
+| <a id="download_sdk-linux_amd64"></a>linux_amd64 |  Custom SDK download for `linux_amd64` with `url` and `sha` (SHA-256).   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
 | <a id="download_sdk-macos_components"></a>macos_components |  Optional Vulkan SDK components to install on macOS.<br><br>These are passed to the installer after `--confirm-command install`.<br><br>Known components: `com.lunarg.vulkan.usr`, `com.lunarg.vulkan.sdl2`, `com.lunarg.vulkan.glm`, `com.lunarg.vulkan.volk`, `com.lunarg.vulkan.vma`, `com.lunarg.vulkan.ios`, `com.lunarg.vulkan.kosmic`.   | List of strings | optional |  `[]`  |
-| <a id="download_sdk-sha256"></a>sha256 |  SHA-256 checksums for custom SDK and runtime downloads, keyed the same way as `urls`.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
-| <a id="download_sdk-urls"></a>urls |  Custom SDK download URLs keyed by platform (`linux`, `mac`, `windows`, or `warm`). Supply matching checksums in `sha256`. On Windows, include `windows_runtime` or `warm_runtime` for the runtime ZIP unless `windows_skip_runtime` is enabled. Keep the original runtime ZIP filename so the installer can locate its contents. When both dictionaries are empty, the SDK is resolved from the bundled `versions.json`.<br><br><pre><code class="language-bazel">vulkan_sdk.toolchain(&#10;    version = "1.4.313",&#10;    urls = {"linux": "https://mirror.example/vulkansdk-linux-x86_64-1.4.313.0.tar.xz"},&#10;    sha256 = {"linux": "4e957b66ade85eeaee95932aa7e3b45aea64db373c58a5eaefc8228cc71445c2"},&#10;)</code></pre>   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
 | <a id="download_sdk-version"></a>version |  Vulkan SDK version to download and install.<br><br>This expects a version in the format of `1.4.313.0` or `1.4.313`. When 3 components are provided, `.0` will be appended automatically to make it 4 components.   | String | required |  |
+| <a id="download_sdk-windows_amd64"></a>windows_amd64 |  Custom SDK download for `windows_amd64` with `url` and `sha` (SHA-256). Include `runtime_url` and `runtime_sha` unless `windows_skip_runtime` is enabled.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
+| <a id="download_sdk-windows_arm64"></a>windows_arm64 |  Custom SDK download for `windows_arm64` with `url` and `sha` (SHA-256). Include `runtime_url` and `runtime_sha` unless `windows_skip_runtime` is enabled.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
 | <a id="download_sdk-windows_components"></a>windows_components |  Optional Vulkan SDK components to install on Windows.<br><br>These are passed to the installer between `--confirm-command install` and `copy_only=1`.<br><br>Known components: `com.lunarg.vulkan.sdl2`, `com.lunarg.vulkan.glm`, `com.lunarg.vulkan.volk`, `com.lunarg.vulkan.vma`, `com.lunarg.vulkan.debug`.   | List of strings | optional |  `[]`  |
 | <a id="download_sdk-windows_skip_runtime"></a>windows_skip_runtime |  Skip downloading the Vulkan runtime on Windows. C++ targets still link against the SDK's `vulkan-1.lib`, but the system must provide `vulkan-1.dll` when running the application.   | Boolean | optional |  `False`  |
 
@@ -325,11 +342,25 @@ These rely on command line installation described in "Getting started" docs on L
 <pre>
 load("@rules_vulkan//vulkan:defs.bzl", "install_sdk")
 
-install_sdk(<a href="#install_sdk-name">name</a>, <a href="#install_sdk-build_file">build_file</a>, <a href="#install_sdk-macos_components">macos_components</a>, <a href="#install_sdk-sha256">sha256</a>, <a href="#install_sdk-urls">urls</a>, <a href="#install_sdk-version">version</a>, <a href="#install_sdk-windows_components">windows_components</a>,
-            <a href="#install_sdk-windows_skip_runtime">windows_skip_runtime</a>)
+install_sdk(<a href="#install_sdk-name">name</a>, <a href="#install_sdk-build_file">build_file</a>, <a href="#install_sdk-darwin_amd64">darwin_amd64</a>, <a href="#install_sdk-darwin_arm64">darwin_arm64</a>, <a href="#install_sdk-linux_amd64">linux_amd64</a>, <a href="#install_sdk-macos_components">macos_components</a>, <a href="#install_sdk-version">version</a>,
+            <a href="#install_sdk-windows_amd64">windows_amd64</a>, <a href="#install_sdk-windows_arm64">windows_arm64</a>, <a href="#install_sdk-windows_components">windows_components</a>, <a href="#install_sdk-windows_skip_runtime">windows_skip_runtime</a>)
 </pre>
 
 Downloads and installs the Vulkan SDK for the current platform (Windows, Linux, macOS).
+
+To use a mirror, provide one dictionary per host OS and architecture. Keep the original
+runtime ZIP filename on Windows. If any mirror is configured, the current host must have
+an entry. Omit all mirror entries to use the bundled `versions.json`.
+
+```bazel
+vulkan_sdk.toolchain(
+    version = "1.4.313",
+    linux_amd64 = {
+        "url": "https://mirror.example/vulkansdk-linux-x86_64-1.4.313.0.tar.xz",
+        "sha": "4e957b66ade85eeaee95932aa7e3b45aea64db373c58a5eaefc8228cc71445c2",
+    },
+)
+```
 
 These rely on command line installation described in "Getting started" docs on LunarG.
 - https://vulkan.lunarg.com/doc/view/1.3.283.0/mac/getting_started.html
@@ -341,10 +372,13 @@ These rely on command line installation described in "Getting started" docs on L
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="install_sdk-name"></a>name |  A unique name for this repository.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="install_sdk-build_file"></a>build_file |  -   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `"@rules_vulkan//vulkan/private:template.BUILD"`  |
+| <a id="install_sdk-darwin_amd64"></a>darwin_amd64 |  Custom SDK download for `darwin_amd64` with `url` and `sha` (SHA-256).   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
+| <a id="install_sdk-darwin_arm64"></a>darwin_arm64 |  Custom SDK download for `darwin_arm64` with `url` and `sha` (SHA-256).   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
+| <a id="install_sdk-linux_amd64"></a>linux_amd64 |  Custom SDK download for `linux_amd64` with `url` and `sha` (SHA-256).   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
 | <a id="install_sdk-macos_components"></a>macos_components |  Optional Vulkan SDK components to install on macOS.<br><br>These are passed to the installer after `--confirm-command install`.<br><br>Known components: `com.lunarg.vulkan.usr`, `com.lunarg.vulkan.sdl2`, `com.lunarg.vulkan.glm`, `com.lunarg.vulkan.volk`, `com.lunarg.vulkan.vma`, `com.lunarg.vulkan.ios`, `com.lunarg.vulkan.kosmic`.   | List of strings | optional |  `[]`  |
-| <a id="install_sdk-sha256"></a>sha256 |  SHA-256 checksums for custom SDK and runtime downloads, keyed the same way as `urls`.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
-| <a id="install_sdk-urls"></a>urls |  Custom SDK download URLs keyed by platform (`linux`, `mac`, `windows`, or `warm`). Supply matching checksums in `sha256`. On Windows, include `windows_runtime` or `warm_runtime` for the runtime ZIP unless `windows_skip_runtime` is enabled. Keep the original runtime ZIP filename so the installer can locate its contents. When both dictionaries are empty, the SDK is resolved from the bundled `versions.json`.<br><br><pre><code class="language-bazel">vulkan_sdk.toolchain(&#10;    version = "1.4.313",&#10;    urls = {"linux": "https://mirror.example/vulkansdk-linux-x86_64-1.4.313.0.tar.xz"},&#10;    sha256 = {"linux": "4e957b66ade85eeaee95932aa7e3b45aea64db373c58a5eaefc8228cc71445c2"},&#10;)</code></pre>   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
 | <a id="install_sdk-version"></a>version |  Vulkan SDK version to download and install.<br><br>This expects a version in the format of `1.4.313.0` or `1.4.313`. When 3 components are provided, `.0` will be appended automatically to make it 4 components.   | String | required |  |
+| <a id="install_sdk-windows_amd64"></a>windows_amd64 |  Custom SDK download for `windows_amd64` with `url` and `sha` (SHA-256). Include `runtime_url` and `runtime_sha` unless `windows_skip_runtime` is enabled.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
+| <a id="install_sdk-windows_arm64"></a>windows_arm64 |  Custom SDK download for `windows_arm64` with `url` and `sha` (SHA-256). Include `runtime_url` and `runtime_sha` unless `windows_skip_runtime` is enabled.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
 | <a id="install_sdk-windows_components"></a>windows_components |  Optional Vulkan SDK components to install on Windows.<br><br>These are passed to the installer between `--confirm-command install` and `copy_only=1`.<br><br>Known components: `com.lunarg.vulkan.sdl2`, `com.lunarg.vulkan.glm`, `com.lunarg.vulkan.volk`, `com.lunarg.vulkan.vma`, `com.lunarg.vulkan.debug`.   | List of strings | optional |  `[]`  |
 | <a id="install_sdk-windows_skip_runtime"></a>windows_skip_runtime |  Skip downloading the Vulkan runtime on Windows. C++ targets still link against the SDK's `vulkan-1.lib`, but the system must provide `vulkan-1.dll` when running the application.   | Boolean | optional |  `False`  |
 
