@@ -1,6 +1,7 @@
 load("@bazel_skylib//rules:native_binary.bzl", "native_binary")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("@rules_pkg//:pkg.bzl", "pkg_zip")
 load("@rules_vulkan//vulkan:defs.bzl", "glsl_shader", "hlsl_shader", "shader_group", "slang_shader", "spirv_cross", "spirv_opt", "spirv_val_test")
 load("@vk_sdk//:env.bzl", "MOLTENVK_ICD", "VALIDATION_LAYER_PATH", "VULKAN_SDK")
@@ -174,6 +175,12 @@ cc_binary(
     ],
     env = _VULKAN_ENV,
     deps = ["@vk_sdk//:vulkan"],
+)
+
+cc_test(
+    name = "slang_test",
+    srcs = ["slang_test.cc"],
+    deps = ["@vk_sdk//:slang"],
 )
 
 cc_binary(
