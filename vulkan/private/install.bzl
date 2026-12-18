@@ -181,6 +181,61 @@ def _install_macos(ctx, urls, version, attrs):
         "{sdk_root}": str(ctx.path("sdk")),
     })
 
+_UNINSTALL_ROOT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
+
+def _is_uninstall_key(key):
+    # Qt IFW creates a GUID directly under the current user's Uninstall key.
+    if not key.startswith(_UNINSTALL_ROOT + "\\{") or not key.endswith("}"):
+        return False
+    parts = key[len(_UNINSTALL_ROOT) + 2:-1].split("-")
+    return (
+        [len(p) for p in parts] == [8, 4, 4, 4, 12] and
+        all([c in "0123456789abcdef" for c in "".join(parts).lower().elems()])
+    )
+
+def _registry_string(ctx, key, name):
+    result = ctx.execute(["reg", "query", key, "/v", name])
+    if result.return_code != 0:
+        return None
+
+    # Only accept a single REG_SZ from the requested key and value.
+    lines = result.stdout.strip("\r\n").replace("\r\n", "\n").split("\n")
+    prefix = "    {}    REG_SZ    ".format(name)
+    if len(lines) != 2 or lines[0] != key or not lines[1].startswith(prefix):
+        return None
+    return lines[1][len(prefix):]
+
+def cleanup_windows_sdk(ctx, sdk_path):
+    """Remove duplicate Qt IFW registrations left by copy_only=1 installs.
+
+    Args:
+        ctx: Repository context.
+        sdk_path: Absolute Windows path of the SDK being reinstalled.
+    """
+
+    # The search can match any value. Verify each candidate independently.
+    result = ctx.execute(["reg", "query", _UNINSTALL_ROOT, "/s", "/f", sdk_path, "/d", "/e"])
+    if result.return_code != 0:
+        return
+
+    for line in result.stdout.split("\n"):
+        key = line.strip()
+        if not _is_uninstall_key(key):
+            continue
+        if _registry_string(ctx, key, "Publisher") != "LunarG Inc.":
+            continue
+        name = _registry_string(ctx, key, "DisplayName")
+        if name != "Vulkan SDK":
+            version = _registry_string(ctx, key, "DisplayVersion")
+            if not version or name != "Vulkan SDK " + version:
+                continue
+            parts = version.split(".")
+            if len(parts) != 4 or not all([part.isdigit() for part in parts]):
+                continue
+        location = _registry_string(ctx, key, "InstallLocation")
+        if location and location.lower() == sdk_path.lower():
+            ctx.execute(["reg", "delete", key, "/f"])
+
 def _install_windows(ctx, urls, _version, attrs):
     ctx.report_progress("Downloading installer...")
     ctx.download(
@@ -212,28 +267,7 @@ def _install_windows(ctx, urls, _version, attrs):
             ),
         )
 
-    # The Qt IFW installer registers in "Installed apps" even with copy_only=1.
-    # Running the install command multiple times creates duplicate entries in
-    # "Installed apps" all pointing to the same directory. Manually removing one
-    # entry causes the remaining entries to become broken. To prevent this, delete
-    # stale registry entries pointing to the current install directory before
-    # rerunning the installer.
-    sdk_path = str(ctx.path("sdk")).replace("/", "\\")
-    unreg = ctx.execute([
-        "reg",
-        "query",
-        "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
-        "/s",
-        "/f",
-        sdk_path,
-        "/d",
-    ])
-    if unreg.return_code == 0:
-        ctx.report_progress("Removing stale registry entries...")
-        for line in unreg.stdout.split("\n"):
-            line = line.strip()
-            if line.startswith("HKEY_"):
-                ctx.execute(["reg", "delete", line, "/f"])
+    cleanup_windows_sdk(ctx, str(ctx.path("sdk")).replace("/", "\\"))
 
     # See https://vulkan.lunarg.com/doc/sdk/latest/windows/getting_started.html
     ctx.report_progress("Installing components...")
