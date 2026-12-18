@@ -96,6 +96,9 @@ slang_shader = rule(
     implementation = _slang_shader_impl,
     doc = """
     Rule to compile Slang shaders.
+
+    The default output is the compiled shader only. The `all_files` output group also contains the files requested
+    with `reflect` and `depfile`, e.g. `bazel build //:shader --output_groups=all_files`.
     """,
     attrs = {
         "srcs": attr.label_list(
