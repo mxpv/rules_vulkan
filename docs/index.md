@@ -383,3 +383,34 @@ These rely on command line installation described in "Getting started" docs on L
 | <a id="install_sdk-windows_skip_runtime"></a>windows_skip_runtime |  Skip downloading the Vulkan runtime on Windows. C++ targets still link against the SDK's `vulkan-1.lib`, but the system must provide `vulkan-1.dll` when running the application.   | Boolean | optional |  `False`  |
 
 
+<a id="local_sdk"></a>
+
+## local_sdk
+
+<pre>
+load("@rules_vulkan//vulkan:defs.bzl", "local_sdk")
+
+local_sdk(<a href="#local_sdk-name">name</a>, <a href="#local_sdk-build_file">build_file</a>, <a href="#local_sdk-path">path</a>, <a href="#local_sdk-version">version</a>)
+</pre>
+
+Imports an installed Vulkan SDK from an absolute path or the VULKAN_SDK
+environment variable. The SDK must contain the Vulkan headers, loader
+library, glslc, dxc, slangc and spirv-cross. Windows uses the system runtime.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="local_sdk-name"></a>name |  A unique name for this repository.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="local_sdk-build_file"></a>build_file |  -   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `"@rules_vulkan//vulkan/private:template.BUILD"`  |
+| <a id="local_sdk-path"></a>path |  Absolute SDK root. Defaults to the VULKAN_SDK environment variable.   | String | optional |  `""`  |
+| <a id="local_sdk-version"></a>version |  Check X.Y.Z against Vulkan headers. X.Y.Z.W also requires matching LunarG installer metadata.   | String | optional |  `""`  |
+
+**ENVIRONMENT VARIABLES**
+
+This repository rule depends on the following environment variables:
+
+* `VULKAN_SDK`
+
+

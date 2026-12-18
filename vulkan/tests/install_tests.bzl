@@ -1,7 +1,7 @@
-"""Tests for SDK mirrors and Windows registration cleanup."""
+"""Tests for local SDKs, mirrors and Windows registration cleanup."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//vulkan/private:install.bzl", "cleanup_windows_sdk", "mirror_downloads")
+load("//vulkan/private:install.bzl", "cleanup_windows_sdk", "header_version", "inspect_local_sdk", "mirror_downloads")
 
 _ROOT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
 _KEY = _ROOT + "\\{12345678-90ab-cdef-1234-567890abcdef}"
@@ -73,5 +73,60 @@ def _mirror_test_impl(ctx):
 
 _mirror_test = unittest.make(_mirror_test_impl)
 
+def _local_sdk_test_impl(ctx):
+    env = unittest.begin(ctx)
+    files = [
+        "include/vulkan/vulkan.h",
+        "include/vulkan/vulkan_core.h",
+        "bin/dxc",
+        "bin/glslc",
+        "bin/slangc",
+        "bin/spirv-cross",
+        "lib/libvulkan.so",
+    ]
+    watched = []
+
+    def get_child(path):
+        return struct(name = path, exists = path in files)
+
+    def watch(path):
+        watched.append(path.name)
+
+    def inspect(os):
+        return inspect_local_sdk(struct(os = struct(name = os), watch = watch), struct(get_child = get_child))
+
+    linux = inspect("Linux")
+    asserts.equals(env, [], linux.missing)
+    asserts.false(env, linux.has_volk)
+    asserts.false(env, linux.has_vma)
+    asserts.true(env, "include/vulkan/vulkan_core.h" in watched)
+    asserts.true(env, "include/vma/vk_mem_alloc.h" in watched)
+
+    files.extend(["include/vma/vk_mem_alloc.h", "include/volk/volk.h"])
+    mac = inspect("Mac OS X")
+    asserts.equals(env, ["lib/libvulkan.dylib"], mac.missing)
+    asserts.true(env, mac.has_vma)
+    asserts.false(env, mac.has_volk)
+
+    files.extend(["Bin/dxc.exe", "Bin/glslc.exe", "Bin/slangc.exe", "Lib/volk.lib", "Lib/vulkan-1.lib"])
+    windows = inspect("Windows")
+    asserts.equals(env, ["Bin/spirv-cross.exe"], windows.missing)
+    asserts.true(env, windows.has_volk)
+    return unittest.end(env)
+
+_local_sdk_test = unittest.make(_local_sdk_test_impl)
+
+def _header_version_test_impl(ctx):
+    env = unittest.begin(ctx)
+    header = """#define VK_HEADER_VERSION 313
+#define VK_HEADER_VERSION_COMPLETE VK_MAKE_API_VERSION(0, 1, 4, VK_HEADER_VERSION)
+"""
+    asserts.equals(env, "1.4.313", header_version(header))
+    asserts.equals(env, "1.4.341", header_version(header.replace("313", "341")))
+    asserts.equals(env, None, header_version("#define VK_HEADER_VERSION 313"))
+    return unittest.end(env)
+
+_header_version_test = unittest.make(_header_version_test_impl)
+
 def install_tests(name):
-    unittest.suite(name, _cleanup_test, _mirror_test)
+    unittest.suite(name, _cleanup_test, _mirror_test, _local_sdk_test, _header_version_test)

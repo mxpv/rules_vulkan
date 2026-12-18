@@ -1,9 +1,17 @@
 load("@bazel_skylib//rules:native_binary.bzl", "native_binary")
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_pkg//:pkg.bzl", "pkg_zip")
 load("@rules_vulkan//vulkan:defs.bzl", "glsl_shader", "hlsl_shader", "shader_group", "slang_shader", "spirv_cross")
 load("@vk_sdk//:env.bzl", "MOLTENVK_ICD", "VALIDATION_LAYER_PATH", "VULKAN_SDK")
 load(":metadata.bzl", "gather_metadata")
+
+# Reuse the installed SDK as the input for the local toolchain smoke test.
+write_file(
+    name = "sdk_path",
+    out = "sdk_path.txt",
+    content = [VULKAN_SDK],
+)
 
 hlsl_shader(
     name = "hello_hlsl",

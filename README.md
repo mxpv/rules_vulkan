@@ -18,6 +18,7 @@ into your builds. It streamlines downloading, installing, and using Vulkan SDKs 
   + [spirv_cross](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#spirv_cross)
   + [shader_group](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#shader_group)
   + [download_sdk](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#download_sdk)
+  + [local_sdk](./docs/index.md#local_sdk)
 - [Download SDKs](https://vulkan.lunarg.com)
 
 ## Features
@@ -88,6 +89,34 @@ native_binary(
 > This project is under active development and no API stability is guaranteed until `1.0`. Expect breaking changes
 > during upgrades. Breaking changes are marked with the
 > [`breaking`](https://github.com/mxpv/rules_vulkan/pulls?q=is%3Apr+label%3Abreaking+is%3Aclosed) label on pull requests.
+
+### Using an installed SDK
+
+To use a local Vulkan SDK, set `VULKAN_SDK` to the SDK root and register it in
+`MODULE.bazel` with the same repository name your BUILD files use:
+
+```bazel
+vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
+vulkan_sdk.local(name = "vk_sdk", version = "1.4.313")
+use_repo(vulkan_sdk, "vk_sdk")
+register_toolchains("@vk_sdk//:all")
+```
+
+An explicit path takes precedence over `VULKAN_SDK`, for example
+`vulkan_sdk.local(name = "vk_sdk", path = "C:/VulkanSDK/1.4.313.0")`.
+Point to the directory containing the SDK headers, libraries and tools, such as
+`<version>/x86_64` on Linux or `<version>/macOS` on macOS.
+
+The optional `version` checks the installed SDK. Use three components to check
+the Vulkan header version. A fourth component also requires the exact SDK
+release in LunarG's `components.xml` installer metadata. Omit `version` to
+accept any compatible installation. Bazel tracks local SDK inputs, but the
+contents depend on the host. Use `vulkan_sdk.toolchain` for a pinned download.
+
+The local rule checks for the Vulkan headers, loader library, `glslc`, `dxc`,
+`slangc` and `spirv-cross`. It exposes `:volk` and `:vma_headers` when installed.
+On Windows, applications use the system-provided `vulkan-1.dll`. A missing or
+incomplete SDK fails the build without downloading or modifying the SDK.
 
 ### ⚡ Direct Binary Invocation
 
