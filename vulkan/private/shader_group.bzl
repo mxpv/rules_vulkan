@@ -6,8 +6,18 @@ load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@rules_pkg//pkg:providers.bzl", "PackageFilesInfo")
 load("//vulkan:providers.bzl", "ShaderGroupInfo", "ShaderInfo")
 
+def _add_file(src_map, dest, src):
+    dest = paths.normalize(dest)
+    existing = src_map.get(dest)
+    if existing != None and existing != src:
+        fail("Shader outputs '{}' and '{}' both map to '{}'. Use distinct output names or pkg_prefix values.".format(
+            existing.short_path,
+            src.short_path,
+            dest,
+        ))
+    src_map[dest] = src
+
 def _shader_group_impl(ctx):
-    all_files = []
     all_infos = []
     src_map = {}
 
@@ -21,22 +31,19 @@ def _shader_group_impl(ctx):
 
         # Recursively merge dest_src_map if dep already provides PackageFilesInfo
         if PackageFilesInfo in dep:
-            for k, v in dep[PackageFilesInfo].dest_src_map.items():
-                src_map[paths.join(prefix, k)] = v
+            for dest, src in dep[PackageFilesInfo].dest_src_map.items():
+                _add_file(src_map, paths.join(prefix, dest), src)
         else:
-            files = []
-            if hasattr(dep[OutputGroupInfo], "all_files"):
-                files = dep[OutputGroupInfo].all_files.to_list()
+            if OutputGroupInfo in dep and hasattr(dep[OutputGroupInfo], "all_files"):
+                files = dep[OutputGroupInfo].all_files
             else:
-                files = dep[DefaultInfo].files.to_list()
+                files = dep[DefaultInfo].files
 
-            for f in files:
-                src_map[paths.join(prefix, f.basename)] = f
-
-    all_files.extend(src_map.values())
+            for f in files.to_list():
+                _add_file(src_map, paths.join(prefix, f.basename), f)
 
     return [
-        DefaultInfo(files = depset(all_files)),
+        DefaultInfo(files = depset(src_map.values())),
         ShaderGroupInfo(list = all_infos),
         PackageFilesInfo(dest_src_map = src_map),
     ]
