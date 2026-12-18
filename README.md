@@ -17,7 +17,7 @@ into your builds. It streamlines downloading, installing, and using Vulkan SDKs 
   + [`slang_shader`](./docs/index.md#slang_shader) compiles Slang shaders with `slangc`.
   + [`spirv_cross`](./docs/index.md#spirv_cross) converts SPIR-V to GLSL, HLSL, MSL or reflection JSON.
   + [`spirv_opt`](./docs/index.md#spirv_opt) optimizes SPIR-V modules with `spirv-opt`.
-  + [`spirv_val_test`](./docs/index.md#spirv_val_test) validates SPIR-V modules with `spirv-val` as a test.
+  + [`spirv_val_test`](./docs/index.md#spirv_val_test) is a Bazel test target that runs `spirv-val` on SPIR-V modules.
   + [`shader_group`](./docs/index.md#shader_group) groups shaders, merges their metadata and packages them.
   + [`install_sdk`](./docs/index.md#install_sdk) downloads and installs a Vulkan SDK (`download_sdk` is an alias).
   + [`local_sdk`](./docs/index.md#local_sdk) imports a Vulkan SDK already installed on the machine.
