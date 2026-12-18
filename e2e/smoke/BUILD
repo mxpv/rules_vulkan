@@ -119,6 +119,15 @@ cc_binary(
     deps = ["@vk_sdk//:vulkan"],
 )
 
+# Link without staging vulkan-1.dll. CI runners may lack a system runtime.
+cc_binary(
+    name = "system_runtime_app",
+    srcs = ["main.c"],
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = ["@vk_sdk_no_runtime//:vulkan"],
+)
+
 cc_binary(
     name = "volk_app",
     srcs = ["volk_test.c"],

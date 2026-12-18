@@ -10,18 +10,25 @@ local_path_override(
     path = "../..",
 )
 
+SDK_VERSION = "1.4.313"
+
 vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
 vulkan_sdk.toolchain(
     name = "vk_sdk",
     macos_components = [
         "com.lunarg.vulkan.volk",
     ],
-    version = "1.4.313",
+    version = SDK_VERSION,
     windows_components = [
         "com.lunarg.vulkan.volk",
         "com.lunarg.vulkan.debug",
     ],
 )
-use_repo(vulkan_sdk, "vk_sdk")
+vulkan_sdk.toolchain(
+    name = "vk_sdk_no_runtime",
+    version = SDK_VERSION,
+    windows_skip_runtime = True,
+)
+use_repo(vulkan_sdk, "vk_sdk", "vk_sdk_no_runtime")
 
 register_toolchains("@vk_sdk//:all")
