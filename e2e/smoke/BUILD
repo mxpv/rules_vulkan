@@ -2,7 +2,7 @@ load("@bazel_skylib//rules:native_binary.bzl", "native_binary")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_pkg//:pkg.bzl", "pkg_zip")
-load("@rules_vulkan//vulkan:defs.bzl", "glsl_shader", "hlsl_shader", "shader_group", "slang_shader", "spirv_cross")
+load("@rules_vulkan//vulkan:defs.bzl", "glsl_shader", "hlsl_shader", "shader_group", "slang_shader", "spirv_cross", "spirv_opt", "spirv_val_test")
 load("@vk_sdk//:env.bzl", "MOLTENVK_ICD", "VALIDATION_LAYER_PATH", "VULKAN_SDK")
 load(":metadata.bzl", "gather_metadata")
 
@@ -84,6 +84,35 @@ glsl_shader(
     std = "450core",
     target_env = "vulkan1.4",
     target_spv = "spv1.6",
+)
+
+spirv_opt(
+    name = "optimized",
+    src = ":hello_hlsl",
+    opts = [
+        "-O",
+        "--strip-debug",
+    ],
+    target_env = "vulkan1.4",
+)
+
+shader_group(
+    name = "spirv_shaders",
+    deps = [
+        ":hello_glsl",
+        ":hello_hlsl",
+        ":hello_slang",
+    ],
+)
+
+spirv_val_test(
+    name = "validate_shaders",
+    srcs = [
+        ":optimized",
+        ":spirv_shaders",
+        ":standalone_spirv",
+    ],
+    target_env = "vulkan1.4",
 )
 
 shader_group(

@@ -112,9 +112,13 @@ jobs:
       - name: Test direct binary invocation
         run: |
           bazelisk run @vk_sdk//:spirv_cross -- --help
+          bazelisk run @vk_sdk//:spirv_opt -- --version
+          bazelisk run @vk_sdk//:spirv_val -- --version
           bazelisk run @vk_sdk//:glslc -- --version
           bazelisk run @vk_sdk//:dxc -- --version
           bazelisk run @vk_sdk//:slangc -- -h
+      - name: Optimize and validate SPIR-V
+        run: bazelisk test :validate_shaders --test_output=errors
       - name: Run e2e smoke test
         run: bazelisk run :app --verbose_failures
       - name: Run volk smoke test
