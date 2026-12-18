@@ -21,34 +21,28 @@ def load_versions(ctx):
     # Filter out metadata keys (e.g., "_latest_version") - only return actual SDK versions
     return {k: v for k, v in versions_data.items() if not k.startswith("_")}
 
-def normalize_os(ctx):
-    """
-    Convert repository context to LunarG platform name using repo_utils.
+# LunarG's Linux archive contains only x86_64 binaries.
+_PLATFORMS = {
+    "darwin_amd64": ("mac", "x86_64"),
+    "darwin_arm64": ("mac", "aarch64"),
+    "linux_amd64": ("linux", "x86_64"),
+    "windows_amd64": ("windows", "x86_64"),
+    "windows_arm64": ("warm", "aarch64"),
+}
+
+def resolve_platform(ctx):
+    """Return the LunarG download key and the Bazel execution CPU for this host.
 
     Args:
         ctx: Repository context.
+
     Returns:
-        Platform name
+        A pair of platform and CPU names.
     """
-    platform = repo_utils.platform(ctx)
-
-    # Map repo_utils platform names (os_arch) to LunarG platform names
-    platform_mapping = {
-        "darwin_amd64": "mac",
-        "darwin_arm64": "mac",
-        "linux_amd64": "linux",
-        "linux_arm64": "linux",
-        "linux_s390x": "linux",
-        "linux_ppc64le": "linux",
-        "windows_amd64": "windows",
-        "windows_arm64": "warm",
-    }
-
-    vulkan_platform = platform_mapping.get(platform)
-    if not vulkan_platform:
-        fail("Unsupported platform: {}".format(platform))
-
-    return vulkan_platform
+    host = repo_utils.platform(ctx)
+    if host not in _PLATFORMS:
+        fail("Unsupported Vulkan SDK platform: {}".format(host))
+    return _PLATFORMS[host]
 
 def normalize_version(version):
     """

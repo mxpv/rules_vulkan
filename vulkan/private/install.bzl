@@ -3,7 +3,7 @@ Vulkan SDK installer.
 """
 
 load("@aspect_bazel_lib//lib:repo_utils.bzl", "repo_utils")
-load(":resolve.bzl", "find_exact", "normalize_os", "normalize_version")
+load(":resolve.bzl", "find_exact", "normalize_version", "resolve_platform")
 
 # Shared attributes between install_sdk rule and the module extension tag class.
 INSTALL_ATTRS = {
@@ -232,7 +232,7 @@ def cleanup_windows_sdk(ctx, sdk_path):
         if location and location.lower() == sdk_path.lower():
             ctx.execute(["reg", "delete", key, "/f"])
 
-def _install_windows(ctx, urls, _version, attrs):
+def _install_windows(ctx, urls, platform, attrs):
     ctx.report_progress("Downloading installer...")
     ctx.download(
         urls["url"],
@@ -243,7 +243,7 @@ def _install_windows(ctx, urls, _version, attrs):
     skip_rt = ctx.attr.windows_skip_runtime
 
     if not skip_rt:
-        is_arm = ctx.os.arch.startswith("arm")
+        is_arm = platform == "warm"
 
         ctx.report_progress("Downloading runtime...")
         rt_url = urls["runtime_url"]
@@ -344,13 +344,14 @@ def _install_impl(ctx):
         urls = find_exact(ctx, version)
 
     # Fetch URLs for the current platform
-    platform = normalize_os(ctx)
+    platform, cpu = resolve_platform(ctx)
     urls = urls.get(platform, None)
     if not urls:
         fail("Download URLs not found for platform {} and SDK {}".format(platform, version))
 
     attrs = {
         "{os}": "",
+        "{cpu}": cpu,
         "{sdk_root}": "",
         "{windows_skip_runtime}": str(ctx.attr.windows_skip_runtime),
         "{vma_target}": "",
@@ -364,7 +365,7 @@ def _install_impl(ctx):
         _install_macos(ctx, urls, version, attrs)
         _add_optional_targets(attrs, ctx.attr.macos_components)
     elif repo_utils.is_windows(ctx):
-        _install_windows(ctx, urls, version, attrs)
+        _install_windows(ctx, urls, platform, attrs)
         _add_optional_targets(attrs, ctx.attr.windows_components)
     else:
         fail("Unsupported OS: {}".format(platform))
