@@ -117,6 +117,9 @@ hlsl_shader = rule(
     The target outputs `<name>.cso` by default, or `<name>.spv` when `-spirv` is passed via `opts` or the global
     `//vulkan/settings:dxc_opts` build setting. Pass other DXC flags the same way — e.g. `-HV 2021` for HLSL version,
     `-enable-16bit-types`, etc.
+
+    The default output is the compiled shader only. The `all_files` output group also contains the files requested
+    with `asm`, `reflect`, and `hash`, e.g. `bazel build //:shader --output_groups=all_files`.
     """,
     attrs = {
         "src": attr.label(

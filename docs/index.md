@@ -48,6 +48,9 @@ The target outputs `<name>.cso` by default, or `<name>.spv` when `-spirv` is pas
 `//vulkan/settings:dxc_opts` build setting. Pass other DXC flags the same way — e.g. `-HV 2021` for HLSL version,
 `-enable-16bit-types`, etc.
 
+The default output is the compiled shader only. The `all_files` output group also contains the files requested
+with `asm`, `reflect`, and `hash`, e.g. `bazel build //:shader --output_groups=all_files`.
+
 **ATTRIBUTES**
 
 
@@ -79,13 +82,19 @@ shader_group(<a href="#shader_group-name">name</a>, <a href="#shader_group-deps"
 
 `shader_group` is a rule to group multiple shaders together.
 
-Similar to `filegroup`, but forwards providers to enable building shader libraries and databases. The motivation
-for this rule is described in this [issue](https://github.com/bazelbuild/bazel/issues/8904).
+A `filegroup` forwards only files, so the `ShaderInfo` metadata of the shaders it wraps is lost. Bazel does not
+plan to change this, because there is no generic way to merge several providers of the same type (see
+[bazelbuild/bazel#8904](https://github.com/bazelbuild/bazel/issues/8904)). `shader_group` performs that merge
+for shaders, which makes it possible to build shader libraries and databases.
 
 The rule expects dependencies from shader compiler targets such as `hlsl_shader`, `glsl_shader`, `slang_shader`,
 and `spirv_cross`. Shader groups can also depend on other shader groups, creating hierarchical structures. Each
 `shader_group` accumulates ShaderInfo structures from all its dependencies and returns a ShaderGroupInfo provider
 containing the collected shader information.
+
+The group collects every output of its shaders: the compiled binary and any secondary outputs that a shader
+declares in its `all_files` output group, such as reflection data, assembly listings, hashes, and depfiles.
+Building the group builds all of these files.
 
 Common use cases include:
 - Grouping related shaders together (e.g. vertex + fragment shader pair).
@@ -121,13 +130,13 @@ shader_group(
 
 **Rules_pkg Integration:**
 
-The `shader_group` rule integrates seamlessly with `rules_pkg` for creating shader archives. When `pkg_prefix` is
-specified, the rule provides `PackageFilesInfo` that can be consumed directly by `pkg_zip` and other packaging
-rules.
+The `shader_group` rule integrates with `rules_pkg` for creating shader archives. It always provides
+`PackageFilesInfo`, which `pkg_zip` and other packaging rules consume directly, so it can replace `pkg_files`
+without listing each shader output by hand.
 
-The shader group acts as a replacement for `pkg_files`, automatically bundling all shader outputs (compiled
-binaries, reflection data, assembly files, etc.) into the specified archive subdirectory. This eliminates the
-need to manually specify each shader output file when creating packages.
+Each output is placed in the archive under its file name, inside `pkg_prefix` when one is set. Nested groups keep
+the paths of their own package layout, under the outer group's prefix. The build fails if two different files
+map to the same archive path; give the outputs distinct names or use different `pkg_prefix` values.
 
 ```starlark
 load("@rules_pkg//:pkg.bzl", "pkg_zip")
@@ -146,7 +155,7 @@ pkg_zip(
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="shader_group-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="shader_group-deps"></a>deps |  List of shader targets to group together.<br><br>Accepts individual shader targets (HLSL, GLSL, Slang, or spirv_cross) and other `shader_group` targets for hierarchical grouping.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
-| <a id="shader_group-pkg_prefix"></a>pkg_prefix |  If using with `rules_pkg`, sub-directory in the destination archive   | String | optional |  `""`  |
+| <a id="shader_group-pkg_prefix"></a>pkg_prefix |  Subdirectory for the shader outputs in archives built with `rules_pkg`.   | String | optional |  `""`  |
 
 
 <a id="slang_shader"></a>
@@ -161,6 +170,9 @@ slang_shader(<a href="#slang_shader-name">name</a>, <a href="#slang_shader-srcs"
 </pre>
 
 Rule to compile Slang shaders.
+
+The default output is the compiled shader only. The `all_files` output group also contains the files requested
+with `reflect` and `depfile`, e.g. `bazel build //:shader --output_groups=all_files`.
 
 **ATTRIBUTES**
 
