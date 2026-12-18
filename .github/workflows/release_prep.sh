@@ -11,31 +11,20 @@ ARCHIVE="rules_vulkan-$TAG.tar.gz"
 
 # NB: configuration for 'git archive' is in /.gitattributes
 git archive --format=tar --prefix=${PREFIX}/ ${TAG} | gzip > $ARCHIVE
-SHA=$(shasum -a 256 $ARCHIVE | awk '{print $1}')
 
 cat << EOF
-## Using Bzlmod with Bazel 6 or greater
-
-1. (Bazel 6 only) Enable with \`common --enable_bzlmod\` in \`.bazelrc\`.
-2. Add to your \`MODULE.bazel\` file:
+Requires Bazel 7 or later with Bzlmod. Add to your \`MODULE.bazel\` file:
 
 \`\`\`starlark
 bazel_dep(name = "rules_vulkan", version = "${TAG:1}")
+
+vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
+vulkan_sdk.toolchain(version = "1.4.313")
+use_repo(vulkan_sdk, "vulkan_sdk_1.4.313")
+
+register_toolchains("@vulkan_sdk_1.4.313//:all")
 \`\`\`
 
-## Using WORKSPACE
-
-Paste this snippet into your \`WORKSPACE.bazel\` file:
-
-\`\`\`starlark
-load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
-http_archive(
-    name = "rules_vulkan",
-    sha256 = "${SHA}",
-    strip_prefix = "${PREFIX}",
-    url = "https://github.com/myorg/rules_vulkan/releases/download/${TAG}/${ARCHIVE}",
-)
-\`\`\`
+See the [README](https://github.com/mxpv/rules_vulkan/blob/${TAG}/README.md) for usage.
 
 EOF
-
