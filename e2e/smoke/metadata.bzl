@@ -8,7 +8,22 @@ This demonstrates how to use ShaderInfo to build shader databases by:
 - Generating a structured JSON database for runtime use
 """
 
+load("@bazel_skylib//lib:paths.bzl", "paths")
+load("@rules_pkg//pkg:providers.bzl", "PackageFilesInfo")
 load("@rules_vulkan//vulkan:providers.bzl", "ShaderGroupInfo", "ShaderInfo")
+
+def _packaged_shaders(dep):
+    if ShaderInfo in dep:
+        info = dep[ShaderInfo]
+        return [(info.binary.basename, info)]
+
+    # A shader may be packaged under multiple prefixes in nested groups.
+    by_binary = {info.binary: info for info in dep[ShaderGroupInfo].list}
+    return [
+        (dest, by_binary[src])
+        for dest, src in dep[PackageFilesInfo].dest_src_map.items()
+        if src in by_binary
+    ]
 
 def _shader_metadata_impl(ctx):
     shader_database = []
@@ -17,35 +32,28 @@ def _shader_metadata_impl(ctx):
     dependency_files = []
 
     for dep in ctx.attr.deps:
-        shader_infos = []
-        if ShaderInfo in dep:
-            shader_infos = [dep[ShaderInfo]]
-        elif ShaderGroupInfo in dep:
-            shader_infos = dep[ShaderGroupInfo].list
-
-        # Process each shader and extract metadata
-        for info in shader_infos:
+        for dest, info in _packaged_shaders(dep):
             shader_entry = {
                 "entry_point": info.entry,
                 "stage": info.stage,
                 "target": info.target,
                 "defines": info.defines,
-                "compiled_shader": [f.path for f in dep[DefaultInfo].files.to_list()],
+                "compiled_shader": [dest],
             }
 
-            # Add optional output files if they exist
+            # shader_group packages additional outputs alongside the binary.
             optional_outputs = {}
-            if hasattr(info, "assembly") and info.assembly:
-                optional_outputs["assembly"] = info.assembly.path
-                assembly_files.append(info.assembly)
-            if hasattr(info, "reflection") and info.reflection:
-                optional_outputs["reflection"] = info.reflection.path
-                reflection_files.append(info.reflection)
-            if hasattr(info, "hash") and info.hash:
-                optional_outputs["hash"] = info.hash.path
-            if hasattr(info, "depfile") and info.depfile:
-                optional_outputs["depfile"] = info.depfile.path
-                dependency_files.append(info.depfile)
+            for field in ["assembly", "reflection", "hash", "depfile"]:
+                output = getattr(info, field, None)
+                if output:
+                    optional_outputs[field] = paths.join(paths.dirname(dest), output.basename)
+
+            if "assembly" in optional_outputs:
+                assembly_files.append(optional_outputs["assembly"])
+            if "reflection" in optional_outputs:
+                reflection_files.append(optional_outputs["reflection"])
+            if "depfile" in optional_outputs:
+                dependency_files.append(optional_outputs["depfile"])
 
             if optional_outputs:
                 shader_entry["additional_outputs"] = optional_outputs
@@ -73,9 +81,9 @@ def _shader_metadata_impl(ctx):
     metadata = {
         "summary": summary,
         "shaders": shader_database,
-        "reflection_files": [f.path for f in reflection_files],
-        "assembly_files": [f.path for f in assembly_files],
-        "dependency_files": [f.path for f in dependency_files],
+        "reflection_files": reflection_files,
+        "assembly_files": assembly_files,
+        "dependency_files": dependency_files,
     }
 
     out = ctx.actions.declare_file(ctx.attr.out)
@@ -97,7 +105,7 @@ gather_metadata = rule(
             doc = """
 	    List of shader targets to gather metadata from.
 	    """,
-            providers = [[ShaderInfo], [ShaderGroupInfo]],
+            providers = [[ShaderInfo], [ShaderGroupInfo, PackageFilesInfo]],
         ),
     },
 )
