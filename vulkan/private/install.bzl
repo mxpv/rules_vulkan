@@ -86,12 +86,8 @@ INSTALL_ATTRS = {
     "windows_skip_runtime": attr.bool(
         default = False,
         doc = """
-            Do not download and install Vulkan runtime package (e.g. `vulkan-1.dll` dependency) on Windows.
-
-            When `True`, the downloader will not put `vulkan-1.dll` into the repository root directory.
-
-            This is useful if there is a system-wide Vulkan runtime already installed, otherwise this
-            might lead to link/runtime issues when building CC targets.
+            Skip downloading the Vulkan runtime on Windows. C++ targets still link against the SDK's
+            `vulkan-1.lib`, but the system must provide `vulkan-1.dll` when running the application.
             """,
     ),
 }
@@ -356,6 +352,7 @@ def _install_impl(ctx):
     attrs = {
         "{os}": "",
         "{sdk_root}": "",
+        "{windows_skip_runtime}": str(ctx.attr.windows_skip_runtime),
         "{vma_target}": "",
         "{volk_target}": "",
     }

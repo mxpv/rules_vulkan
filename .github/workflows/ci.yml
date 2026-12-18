@@ -119,3 +119,6 @@ jobs:
         run: bazelisk run :app --verbose_failures
       - name: Run volk smoke test
         run: bazelisk run :volk_app --verbose_failures
+      - name: Link against the Windows SDK without a bundled runtime
+        if: runner.os == 'Windows'
+        run: bazelisk build :system_runtime_app --verbose_failures
