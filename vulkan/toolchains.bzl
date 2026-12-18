@@ -4,17 +4,28 @@ Vulkan SDK toolchains
 
 VulkanInfo = provider(
     doc = """Information about Vulkan SDK""",
-    fields = ["dxc", "slangc", "glslc", "spirv_cross", "env"],
+    fields = ["dxc", "slangc", "glslc", "spirv_cross", "env", "tools"],
 )
 
 def _vulkan_toolchain_impl(ctx):
+    # Stage runfiles both for launchers and at their exec paths for the
+    # dynamic loader. Keep the executable File fields available to consumers.
+    tools = {}
+    for name in ["dxc", "slangc", "glslc", "spirv_cross"]:
+        info = getattr(ctx.attr, name)[DefaultInfo]
+        tools[name] = [info.files_to_run, info.default_runfiles.files]
+
     toolchain_info = platform_common.ToolchainInfo(
         info = VulkanInfo(
             dxc = ctx.executable.dxc,
             slangc = ctx.executable.slangc,
             glslc = ctx.executable.glslc,
             spirv_cross = ctx.executable.spirv_cross,
-            env = ctx.attr.env,
+            tools = tools,
+            env = {
+                key: value.replace("$(REPOSITORY)", ctx.label.workspace_root or ".")
+                for key, value in ctx.attr.env.items()
+            },
         ),
     )
 
@@ -49,7 +60,8 @@ vulkan_toolchain = rule(
         ),
         "env": attr.string_dict(
             doc = """
-            Environment to be passed to executables.
+            Environment for compiler actions. `$(REPOSITORY)` expands to the toolchain repository's
+            path relative to the execution root.
             """,
         ),
     },

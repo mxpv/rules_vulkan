@@ -51,6 +51,8 @@ def _glsl_shader_impl(ctx):
         outputs = all_files,
         arguments = [args],
         executable = sdk.glslc,
+        tools = sdk.tools["glslc"],
+        env = sdk.env,
         progress_message = "Compiling GLSL shader %s" % src.path,
         mnemonic = "GlslCompile",
     )

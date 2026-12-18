@@ -8,6 +8,7 @@ package(default_visibility = ["//visibility:public"])
 # Export SDK files to allow external wrappers.
 exports_files(glob(["sdk/**"]))
 
+# Direct bazel run invocations start outside the execution root.
 _SDK_ENV = select({
     "@platforms//os:windows": {
         "PATH": "{sdk_root}/Bin",
@@ -112,12 +113,36 @@ cc_library(
 # SDK compilers and tools
 #
 
+# Library names vary across SDK releases and platforms.
+# buildifier: disable=constant-glob
+_DXC_LIBS = glob(
+    [
+        "sdk/Bin/dxcompiler.dll",
+        "sdk/Bin/dxil.dll",
+        "sdk/lib/libdxcompiler*.so*",
+        "sdk/lib/libdxcompiler*.dylib",
+    ],
+    allow_empty = True,
+)
+
+# buildifier: disable=constant-glob
+_SLANG_LIBS = glob(
+    [
+        "sdk/Bin/slang.dll",
+        "sdk/Bin/slang-*.dll",
+        "sdk/lib/libslang*.so*",
+        "sdk/lib/libslang*.dylib",
+    ],
+    allow_empty = True,
+)
+
 native_binary(
     name = "dxc",
     src = select({
         "@platforms//os:windows": "sdk/Bin/dxc.exe",
         "//conditions:default": "sdk/bin/dxc",
     }),
+    data = _DXC_LIBS,
     env = _SDK_ENV,
 )
 
@@ -135,6 +160,7 @@ native_binary(
         "@platforms//os:windows": "sdk/Bin/slangc.exe",
         "//conditions:default": "sdk/bin/slangc",
     }),
+    data = _SLANG_LIBS + _DXC_LIBS,
     env = _SDK_ENV,
 )
 
@@ -153,7 +179,12 @@ native_binary(
 vulkan_toolchain(
     name = "vulkan_sdk_{os}",
     dxc = ":dxc",
-    env = _SDK_ENV,
+    env = select({
+        "@platforms//os:windows": {"PATH": "$(REPOSITORY)/sdk/Bin"},
+        "@platforms//os:linux": {"LD_LIBRARY_PATH": "$(REPOSITORY)/sdk/lib"},
+        "@platforms//os:macos": {"DYLD_LIBRARY_PATH": "$(REPOSITORY)/sdk/lib"},
+        "//conditions:default": {},
+    }),
     glslc = ":glslc",
     slangc = ":slangc",
     spirv_cross = ":spirv_cross",
