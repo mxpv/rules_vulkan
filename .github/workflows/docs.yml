@@ -3,7 +3,8 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths:
+    paths: &docs_paths
+      - '.github/pages/**'
       - '.github/workflows/docs.yml'
       - '.bazelversion'
       - 'BUILD'
@@ -14,15 +15,17 @@ on:
       - 'vulkan/toolchains.bzl'
       - 'vulkan/private/BUILD'
       - 'vulkan/private/*.bzl'
+  pull_request:
+    branches: [main]
+    paths: *docs_paths
   workflow_dispatch:
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -35,22 +38,20 @@ jobs:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}
           repository-cache: true
-      - run: bazelisk build //:docs --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
-
-      - uses: pandoc/actions/setup@v1
-        with:
-          version: '3.15'
-      - name: Render API reference
+      - name: Generate API reference
         run: |
-          mkdir -p _site
-          # Keep generated heading IDs distinct from Stardoc's anchors.
-          pandoc bazel-bin/index.md --from=gfm --standalone --toc --id-prefix=api- \
-            --metadata title="rules_vulkan API" --metadata lang=en \
-            --variable mainfont=system-ui --variable maxwidth=72em \
-            --output _site/index.html
+          bazelisk build //:docs --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
+          printf '* TOC\n{:toc}\n\n' > .github/pages/index.md
+          cat bazel-bin/index.md >> .github/pages/index.md
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: .github/pages
+      - run: test -s _site/index.html
       - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
