@@ -17,6 +17,7 @@ write_file(
 hlsl_shader(
     name = "hello_hlsl",
     src = "shader.hlsl",
+    out = "compute.spv",
     hdrs = ["//common:common_headers"],
     asm = "hello_hlsl.asm",  # Output assembly code
     defines = ["USE_VULKAN"],
