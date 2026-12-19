@@ -67,8 +67,9 @@ cc_library(
         [
             # Linux
             "sdk/lib/libvulkan*.so*",
-            # macOS
-            "sdk/lib/libvulkan*.dylib",
+            # On macOS, libvulkan*.dylib would also link drivers such as libvulkan_kosmickrisp.dylib.
+            "sdk/lib/libvulkan.dylib",
+            "sdk/lib/libvulkan.*.dylib",
         ],
         allow_empty = True,
     ),

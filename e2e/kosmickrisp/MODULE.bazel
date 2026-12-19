@@ -1,0 +1,16 @@
+module(name = "kosmickrisp_smoke")
+
+bazel_dep(name = "rules_cc", version = "0.2.30")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_vulkan", version = "0.9.0")
+local_path_override(
+    module_name = "rules_vulkan",
+    path = "../..",
+)
+
+vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
+vulkan_sdk.toolchain(
+    name = "vk_sdk",
+    version = "1.4.370",
+)
+use_repo(vulkan_sdk, "vk_sdk")
