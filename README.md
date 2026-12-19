@@ -29,10 +29,8 @@ into your builds. It streamlines downloading, installing, and using Vulkan SDKs 
 - Toolchains and rules for [`GLSL`](https://mxpv.github.io/rules_vulkan/#glsl_shader), [`HLSL`](https://mxpv.github.io/rules_vulkan/#hlsl_shader), and [`Slang`](https://mxpv.github.io/rules_vulkan/#slang_shader).
 - The [Slang C++ API](./e2e/smoke/slang_test.cc) is available through `@vk_sdk//:slang` with `#include <slang/slang.h>`.
 - Supports optional SDK components such as [Volk](https://github.com/zeux/volk) and [VMA](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator).
-- Runs on Linux (x86_64), macOS (Intel and Apple silicon) and Windows (x64 and ARM64) hosts.
+- CI runs unit and integration tests on Linux (x86_64), macOS (Apple silicon), and Windows (x64 and ARM64).
 - Supports [KosmicKrisp](https://docs.mesa3d.org/drivers/kosmickrisp.html) and MoltenVK on macOS.
-  `VULKAN_ENV` prefers KosmicKrisp when both driver manifests are installed.
-- Unit and integration tests on CI for Linux, macOS (Apple silicon), Windows x64 and Windows ARM64.
 - Available on [BCR](https://registry.bazel.build/modules/rules_vulkan).
 
 
