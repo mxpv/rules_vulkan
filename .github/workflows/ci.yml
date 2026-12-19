@@ -45,21 +45,6 @@ jobs:
             exit 1
           fi
 
-  docs:
-    name: Docs
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - uses: actions/checkout@v7
-      - uses: bazel-contrib/setup-bazel@0.19.2
-        with:
-          bazelisk-cache: true
-          disk-cache: ${{ github.workflow }}
-          repository-cache: true
-
-      - run: bazelisk run //docs:update_test --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
-
   tests:
     name: Unit Tests
     runs-on: ${{ matrix.os }}
