@@ -38,6 +38,9 @@ INSTALL_ATTRS = {
             Known components: `com.lunarg.vulkan.usr`, `com.lunarg.vulkan.sdl2`, `com.lunarg.vulkan.glm`,
             `com.lunarg.vulkan.volk`, `com.lunarg.vulkan.vma`, `com.lunarg.vulkan.ios`,
             `com.lunarg.vulkan.kosmic`.
+
+            To install MoltenVK with SDK 1.4.370 or later, set
+            `macos_components = ["com.lunarg.vulkan.moltenvk"]`.
             """,
     ),
     "windows_skip_runtime": attr.bool(
@@ -93,6 +96,35 @@ def _install_linux(ctx, urls, version):
     )
 
     ctx.symlink("unpack/x86_64/", "sdk")
+
+def _installed(ctx, sdk, name, watch = True):
+    path = sdk.get_child(name)
+    if watch and hasattr(ctx, "watch"):
+        ctx.watch(path)
+    return path.exists
+
+_MACOS_ICDS = {
+    "kosmickrisp": "share/vulkan/icd.d/libkosmickrisp_icd.json",
+    "moltenvk": "share/vulkan/icd.d/MoltenVK_icd.json",
+}
+
+def macos_icds(ctx, sdk, local = False):
+    """Find installed driver manifests in a macOS SDK.
+
+    Args:
+        ctx: Repository context.
+        sdk: Path to the SDK root.
+        local: Watch both manifest paths for changes in a local SDK.
+
+    Returns:
+        Absolute manifest paths keyed by driver name.
+    """
+    root = str(ctx.path("sdk"))
+    return {
+        driver: root + "/" + path
+        for driver, path in _MACOS_ICDS.items()
+        if _installed(ctx, sdk, path, watch = local)
+    }
 
 def _install_macos(ctx, urls, version):
     ctx.report_progress("Downloading installer...")
@@ -300,6 +332,7 @@ def _install_impl(ctx):
         if not urls:
             fail("Download URLs not found for platform {} and SDK {}".format(platform, version))
 
+    icds = {}
     if repo_utils.is_linux(ctx):
         _install_linux(ctx, urls, version)
 
@@ -308,6 +341,9 @@ def _install_impl(ctx):
     elif repo_utils.is_darwin(ctx):
         _install_macos(ctx, urls, version)
         components = ctx.attr.macos_components
+        icds = macos_icds(ctx, ctx.path("sdk"))
+        if "com.lunarg.vulkan.moltenvk" in components and "moltenvk" not in icds:
+            fail("MoltenVK was requested, but Vulkan SDK {} did not install sdk/{}.".format(version, _MACOS_ICDS["moltenvk"]))
     else:
         # resolve_platform has already rejected hosts other than Linux, macOS and Windows.
         _install_windows(ctx, urls, host)
@@ -319,6 +355,7 @@ def _install_impl(ctx):
         has_vma = "com.lunarg.vulkan.vma" in components,
         has_volk = "com.lunarg.vulkan.volk" in components,
         skip_runtime = ctx.attr.windows_skip_runtime,
+        icds = icds,
     )
 
 def inspect_local_sdk(ctx, sdk):
@@ -333,10 +370,7 @@ def inspect_local_sdk(ctx, sdk):
     """
 
     def installed(name):
-        path = sdk.get_child(name)
-        if hasattr(ctx, "watch"):
-            ctx.watch(path)
-        return path.exists
+        return _installed(ctx, sdk, name)
 
     windows = repo_utils.is_windows(ctx)
     binary = "Bin/{}.exe" if windows else "bin/{}"
@@ -414,14 +448,16 @@ def _local_sdk_impl(ctx):
         _check_local_version(ctx, sdk, ctx.attr.version)
 
     ctx.symlink(sdk, "sdk")
-    _write_sdk(ctx, cpu, has_vma = layout.has_vma, has_volk = layout.has_volk, skip_runtime = True)
+    icds = macos_icds(ctx, sdk, local = True) if repo_utils.is_darwin(ctx) else {}
+    _write_sdk(ctx, cpu, has_vma = layout.has_vma, has_volk = layout.has_volk, skip_runtime = True, icds = icds)
 
-def vulkan_env(os, sdk_root):
+def vulkan_env(os, sdk_root, icds = {}):
     """Configures Vulkan applications and tests for the host SDK.
 
     Args:
         os: SDK host OS (windows, linux or macos).
         sdk_root: Absolute path to the SDK.
+        icds: Installed macOS driver manifests keyed by driver name.
 
     Returns:
         A dictionary of environment variables for the target's `env` attribute.
@@ -432,11 +468,11 @@ def vulkan_env(os, sdk_root):
     }
     if os == "linux":
         env["LD_LIBRARY_PATH"] = sdk_root + "/lib"
-    elif os == "macos":
-        env["VK_DRIVER_FILES"] = sdk_root + "/share/vulkan/icd.d/MoltenVK_icd.json"
+    elif os == "macos" and icds:
+        env["VK_DRIVER_FILES"] = icds.get("kosmickrisp") or icds["moltenvk"]
     return env
 
-def _write_sdk(ctx, cpu, has_vma, has_volk, skip_runtime):
+def _write_sdk(ctx, cpu, has_vma, has_volk, skip_runtime, icds):
     sdk_root = str(ctx.path("sdk"))
     os = "macos" if repo_utils.is_darwin(ctx) else repo_utils.os(ctx)
     ctx.template("BUILD", ctx.attr.build_file, executable = False, substitutions = {
@@ -451,10 +487,11 @@ def _write_sdk(ctx, cpu, has_vma, has_volk, skip_runtime):
     ctx.file("env.bzl", content = "\n".join([
         '"""Auto-generated SDK environment."""',
         "",
-        "VULKAN_ENV = " + repr(vulkan_env(os, sdk_root)),
+        "VULKAN_ENV = " + repr(vulkan_env(os, sdk_root, icds)),
         'VULKAN_SDK = VULKAN_ENV["VULKAN_SDK"]',
         'VALIDATION_LAYER_PATH = VULKAN_ENV["VK_ADD_LAYER_PATH"]',
-        'MOLTENVK_ICD = VULKAN_ENV.get("VK_DRIVER_FILES", "")',
+        "KOSMICKRISP_ICD = " + repr(icds.get("kosmickrisp", "")),
+        "MOLTENVK_ICD = " + repr(icds.get("moltenvk", "")),
         "",
     ]))
 
@@ -467,7 +504,7 @@ local_sdk = repository_rule(
     environment variable. The SDK must contain the Vulkan headers, loader
     library, glslc, dxc, slangc and spirv-cross. Windows uses the system runtime.
 
-    The generated `env.bzl` exports the same `VULKAN_ENV` dictionary as `install_sdk`.
+    The generated `env.bzl` exports the same `VULKAN_ENV`, `KOSMICKRISP_ICD` and `MOLTENVK_ICD` as `install_sdk`.
     """,
     attrs = {
         "path": attr.string(doc = "Absolute SDK root. Defaults to the VULKAN_SDK environment variable."),
@@ -501,8 +538,7 @@ install_sdk = repository_rule(
     **Running Vulkan applications and tests**
 
     Pass `VULKAN_ENV` to `cc_binary` or `cc_test` to set `VULKAN_SDK` and `VK_ADD_LAYER_PATH` for local runs.
-    On Linux it also sets `LD_LIBRARY_PATH` to the SDK library directory. On macOS it sets `VK_DRIVER_FILES`
-    to the MoltenVK manifest.
+    On Linux it also sets `LD_LIBRARY_PATH` to the SDK library directory.
 
     ```bazel
     load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
@@ -514,6 +550,25 @@ install_sdk = repository_rule(
         env = VULKAN_ENV,
         deps = ["@vk_sdk//:vulkan"],
     )
+    ```
+
+    **Choosing a macOS driver**
+
+    For both downloaded and local SDKs, `VULKAN_ENV` sets `VK_DRIVER_FILES` to **KosmicKrisp**
+    whenever its manifest is present, even if MoltenVK is also installed. Otherwise it selects
+    **MoltenVK**. If neither manifest exists, the loader uses its normal discovery paths.
+
+    KosmicKrisp requires Apple Silicon, macOS 26 or later and Metal 4. Bazel checks only the
+    manifests. If KosmicKrisp cannot run, the loader does not automatically retry with MoltenVK.
+
+    `MOLTENVK_ICD` and `KOSMICKRISP_ICD` contain absolute manifest paths or an empty string
+    when unavailable. To prefer MoltenVK, pass `env = app_env` to the target. On SDK 1.4.370
+    or later, request MoltenVK with `macos_components = ["com.lunarg.vulkan.moltenvk"]`.
+
+    ```bazel
+    load("@vk_sdk//:env.bzl", "MOLTENVK_ICD", "VULKAN_ENV")
+
+    app_env = dict(VULKAN_ENV, VK_DRIVER_FILES = MOLTENVK_ICD) if MOLTENVK_ICD else VULKAN_ENV
     ```
     """,
     attrs = dict(INSTALL_ATTRS, **{

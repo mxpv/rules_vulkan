@@ -1,7 +1,7 @@
 """Tests for local SDKs, mirrors and Windows registration cleanup."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//vulkan/private:install.bzl", "cleanup_windows_sdk", "header_version", "inspect_local_sdk", "mirror_downloads", "vulkan_env")
+load("//vulkan/private:install.bzl", "cleanup_windows_sdk", "header_version", "inspect_local_sdk", "macos_icds", "mirror_downloads", "vulkan_env")
 
 _ROOT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
 _KEY = _ROOT + "\\{12345678-90ab-cdef-1234-567890abcdef}"
@@ -73,6 +73,18 @@ def _mirror_test_impl(ctx):
 
 _mirror_test = unittest.make(_mirror_test_impl)
 
+def _fake_sdk(files):
+    """Returns a fake SDK root whose files exist while listed in `files`, and records watched paths."""
+    watched = []
+
+    def get_child(path):
+        return struct(name = path, exists = path in files)
+
+    def watch(path):
+        watched.append(path.name)
+
+    return struct(sdk = struct(get_child = get_child), watch = watch, watched = watched)
+
 def _local_sdk_test_impl(ctx):
     env = unittest.begin(ctx)
     files = [
@@ -84,16 +96,11 @@ def _local_sdk_test_impl(ctx):
         "bin/spirv-cross",
         "lib/libvulkan.so",
     ]
-    watched = []
-
-    def get_child(path):
-        return struct(name = path, exists = path in files)
-
-    def watch(path):
-        watched.append(path.name)
+    fake = _fake_sdk(files)
+    watched = fake.watched
 
     def inspect(os):
-        return inspect_local_sdk(struct(os = struct(name = os), watch = watch), struct(get_child = get_child))
+        return inspect_local_sdk(struct(os = struct(name = os), watch = fake.watch), fake.sdk)
 
     linux = inspect("Linux")
     asserts.equals(env, [], linux.missing)
@@ -128,6 +135,29 @@ def _header_version_test_impl(ctx):
 
 _header_version_test = unittest.make(_header_version_test_impl)
 
+def _macos_icd_test_impl(ctx):
+    env = unittest.begin(ctx)
+    molten = "share/vulkan/icd.d/MoltenVK_icd.json"
+    kosmic = "share/vulkan/icd.d/libkosmickrisp_icd.json"
+    for files, selected in [
+        ([], None),
+        ([molten], molten),
+        ([kosmic], kosmic),
+        ([molten, kosmic], kosmic),
+    ]:
+        for local in [False, True]:
+            fake = _fake_sdk(files)
+            repo = struct(path = lambda name: "/" + name, watch = fake.watch)
+            icds = macos_icds(repo, fake.sdk, local = local)
+            asserts.equals(env, "/sdk/" + molten if molten in files else None, icds.get("moltenvk"))
+            asserts.equals(env, "/sdk/" + kosmic if kosmic in files else None, icds.get("kosmickrisp"))
+            driver = vulkan_env("macos", "/sdk", icds).get("VK_DRIVER_FILES")
+            asserts.equals(env, "/sdk/" + selected if selected else None, driver)
+            asserts.equals(env, sorted([kosmic, molten]) if local else [], sorted(fake.watched))
+    return unittest.end(env)
+
+_macos_icd_test = unittest.make(_macos_icd_test_impl)
+
 def _vulkan_env_test_impl(ctx):
     env = unittest.begin(ctx)
     asserts.equals(env, {
@@ -142,11 +172,10 @@ def _vulkan_env_test_impl(ctx):
     asserts.equals(env, {
         "VULKAN_SDK": "/sdk",
         "VK_ADD_LAYER_PATH": "/sdk/share/vulkan/explicit_layer.d",
-        "VK_DRIVER_FILES": "/sdk/share/vulkan/icd.d/MoltenVK_icd.json",
     }, vulkan_env("macos", "/sdk"))
     return unittest.end(env)
 
 _vulkan_env_test = unittest.make(_vulkan_env_test_impl)
 
 def install_tests(name):
-    unittest.suite(name, _cleanup_test, _mirror_test, _local_sdk_test, _header_version_test, _vulkan_env_test)
+    unittest.suite(name, _cleanup_test, _mirror_test, _local_sdk_test, _header_version_test, _macos_icd_test, _vulkan_env_test)
