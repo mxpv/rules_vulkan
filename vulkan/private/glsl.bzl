@@ -6,8 +6,34 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//vulkan:providers.bzl", "ShaderInfo")
 load("//vulkan/private:common.bzl", "resolve_includes")
 
+_STAGES = (
+    "vert",
+    "tesc",
+    "tese",
+    "geom",
+    "frag",
+    "comp",
+    "task",
+    "mesh",
+    "rgen",
+    "rint",
+    "rahit",
+    "rchit",
+    "rmiss",
+    "rcall",
+)
+
+def infer_glsl_stage(filename):
+    """Returns the GLSL stage suffix, or None if the filename is ambiguous."""
+    _, dot, stage = filename.removesuffix(".glsl").rpartition(".")
+    return stage if dot and stage in _STAGES else None
+
 def _glsl_shader_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
+    src = ctx.file.src
+    stage = ctx.attr.stage or infer_glsl_stage(src.basename)
+    if not stage:
+        fail("Cannot infer the shader stage from '{}'. Set 'stage' explicitly.".format(src.basename))
 
     compiled_file = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + ".out")
     all_files = [compiled_file]
@@ -17,7 +43,7 @@ def _glsl_shader_impl(ctx):
     args.add_all([
         "-o",
         compiled_file,
-        "-fshader-stage={}".format(ctx.attr.stage),
+        "-fshader-stage={}".format(stage),
     ])
 
     args.add_all(ctx.attr.defines, format_each = "-D%s")
@@ -40,7 +66,6 @@ def _glsl_shader_impl(ctx):
     args.add_all(extra_opts)
 
     # Specify shader inputs.
-    src = ctx.file.src
     args.add(src.path)
 
     ctx.actions.run(
@@ -68,7 +93,7 @@ def _glsl_shader_impl(ctx):
             reflection = None,
             hash = None,
             depfile = None,
-            stage = ctx.attr.stage,
+            stage = stage,
             defines = ctx.attr.defines,
             target = ctx.attr.target_spv,
         ),
@@ -89,8 +114,11 @@ glsl_shader = rule(
             doc = "Output filename. Defaults to `<name>.out`.",
         ),
         "stage": attr.string(
-            mandatory = True,
-            doc = "Shader stage (vertex, vert, fragment, frag, etc)",
+            doc = """Shader stage (e.g. `vertex` or `vert`). An explicit value overrides the filename.
+
+            Inferred from the source extension when omitted, including before a trailing `.glsl`
+            (e.g. `lighting.frag.glsl`). Supported extensions are {}.
+            Set this explicitly for other filenames.""".format(", ".join(["`.{}`".format(s) for s in _STAGES])),
         ),
         "includes": attr.string_list(
             doc = """List of include search directories, resolved relative to the package.

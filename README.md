@@ -88,6 +88,9 @@ glsl_shader(
 )
 ```
 
+For GLSL, you can omit `stage` when the filename identifies the shader stage,
+as in `lighting.frag` or `lighting.frag.glsl`. An explicit `stage` takes precedence.
+
 ### Linking the SDK into applications
 
 The SDK repository also provides C/C++ libraries. Depend on `:vulkan` to link the Vulkan loader, and list compiled
