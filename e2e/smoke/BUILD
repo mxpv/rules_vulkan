@@ -4,7 +4,7 @@ load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("@rules_pkg//:pkg.bzl", "pkg_zip")
 load("@rules_vulkan//vulkan:defs.bzl", "glsl_shader", "hlsl_shader", "shader_group", "slang_shader", "spirv_cross", "spirv_opt", "spirv_val_test")
-load("@vk_sdk//:env.bzl", "MOLTENVK_ICD", "VALIDATION_LAYER_PATH", "VULKAN_SDK")
+load("@vk_sdk//:env.bzl", "VULKAN_ENV", "VULKAN_SDK")
 load(":metadata.bzl", "gather_metadata")
 
 # Reuse the installed SDK as the input for the local toolchain smoke test.
@@ -157,15 +157,6 @@ pkg_zip(
     compression_level = 0,  # Don't compress, just bundle files.
 )
 
-_VULKAN_ENV = {
-    "VULKAN_SDK": VULKAN_SDK,
-    "VK_ADD_LAYER_PATH": VALIDATION_LAYER_PATH,
-} | select({
-    "@platforms//os:macos": {"VK_DRIVER_FILES": MOLTENVK_ICD},
-    "@platforms//os:linux": {"LD_LIBRARY_PATH": VULKAN_SDK + "/lib"},
-    "//conditions:default": {},
-})
-
 cc_binary(
     name = "app",
     srcs = ["main.c"],
@@ -174,7 +165,12 @@ cc_binary(
         ":slang_msl",
         ":standalone_reflection",
     ],
-    env = _VULKAN_ENV,
+    env = VULKAN_ENV,
+    linkopts = select({
+        # OpenProcessToken and GetTokenInformation detect elevated processes, where Vulkan ignores VK_ADD_LAYER_PATH.
+        "@platforms//os:windows": ["advapi32.lib"],
+        "//conditions:default": [],
+    }),
     deps = ["@vk_sdk//:vulkan"],
 )
 
@@ -187,10 +183,7 @@ cc_test(
 cc_binary(
     name = "volk_app",
     srcs = ["volk_test.c"],
-    env = select({
-        "@platforms//os:linux": {"LD_LIBRARY_PATH": VULKAN_SDK + "/lib"},
-        "//conditions:default": {},
-    }),
+    env = VULKAN_ENV,
     # Volk loads the Vulkan loader at runtime via dlopen("libvulkan.dylib").
     # Add the SDK lib directory to rpath so the dynamic linker can find it.
     linkopts = select({

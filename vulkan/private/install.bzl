@@ -416,6 +416,26 @@ def _local_sdk_impl(ctx):
     ctx.symlink(sdk, "sdk")
     _write_sdk(ctx, cpu, has_vma = layout.has_vma, has_volk = layout.has_volk, skip_runtime = True)
 
+def vulkan_env(os, sdk_root):
+    """Configures Vulkan applications and tests for the host SDK.
+
+    Args:
+        os: SDK host OS (windows, linux or macos).
+        sdk_root: Absolute path to the SDK.
+
+    Returns:
+        A dictionary of environment variables for the target's `env` attribute.
+    """
+    env = {
+        "VULKAN_SDK": sdk_root,
+        "VK_ADD_LAYER_PATH": sdk_root + ("/Bin" if os == "windows" else "/share/vulkan/explicit_layer.d"),
+    }
+    if os == "linux":
+        env["LD_LIBRARY_PATH"] = sdk_root + "/lib"
+    elif os == "macos":
+        env["VK_DRIVER_FILES"] = sdk_root + "/share/vulkan/icd.d/MoltenVK_icd.json"
+    return env
+
 def _write_sdk(ctx, cpu, has_vma, has_volk, skip_runtime):
     sdk_root = str(ctx.path("sdk"))
     os = "macos" if repo_utils.is_darwin(ctx) else repo_utils.os(ctx)
@@ -428,21 +448,13 @@ def _write_sdk(ctx, cpu, has_vma, has_volk, skip_runtime):
         "{volk_target}": _VOLK_TARGET if has_volk else "",
     })
 
-    # Generate env.bzl with SDK paths and environment variables to unlock access to validation layers.
-    if repo_utils.is_windows(ctx):
-        layer_path = sdk_root + "/Bin"
-    else:
-        layer_path = sdk_root + "/share/vulkan/explicit_layer.d"
-
-    # On macOS, the SDK bundles MoltenVK as the ICD. On Linux and Windows, ICDs come from the system.
-    moltenvk_icd = sdk_root + "/share/vulkan/icd.d/MoltenVK_icd.json" if repo_utils.is_darwin(ctx) else ""
-
     ctx.file("env.bzl", content = "\n".join([
         '"""Auto-generated SDK environment."""',
         "",
-        'VULKAN_SDK = "{}"'.format(sdk_root),
-        'VALIDATION_LAYER_PATH = "{}"'.format(layer_path),
-        'MOLTENVK_ICD = "{}"'.format(moltenvk_icd),
+        "VULKAN_ENV = " + repr(vulkan_env(os, sdk_root)),
+        'VULKAN_SDK = VULKAN_ENV["VULKAN_SDK"]',
+        'VALIDATION_LAYER_PATH = VULKAN_ENV["VK_ADD_LAYER_PATH"]',
+        'MOLTENVK_ICD = VULKAN_ENV.get("VK_DRIVER_FILES", "")',
         "",
     ]))
 
@@ -454,6 +466,8 @@ local_sdk = repository_rule(
     Imports an installed Vulkan SDK from an absolute path or the VULKAN_SDK
     environment variable. The SDK must contain the Vulkan headers, loader
     library, glslc, dxc, slangc and spirv-cross. Windows uses the system runtime.
+
+    The generated `env.bzl` exports the same `VULKAN_ENV` dictionary as `install_sdk`.
     """,
     attrs = {
         "path": attr.string(doc = "Absolute SDK root. Defaults to the VULKAN_SDK environment variable."),
@@ -483,6 +497,24 @@ install_sdk = repository_rule(
 
     These rely on command line installation described in "Getting started" docs on LunarG.
     - https://vulkan.lunarg.com/doc/view/1.3.283.0/mac/getting_started.html
+
+    **Running Vulkan applications and tests**
+
+    Pass `VULKAN_ENV` to `cc_binary` or `cc_test` to set `VULKAN_SDK` and `VK_ADD_LAYER_PATH` for local runs.
+    On Linux it also sets `LD_LIBRARY_PATH` to the SDK library directory. On macOS it sets `VK_DRIVER_FILES`
+    to the MoltenVK manifest.
+
+    ```bazel
+    load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+    load("@vk_sdk//:env.bzl", "VULKAN_ENV")
+
+    cc_binary(
+        name = "app",
+        srcs = ["main.c"],
+        env = VULKAN_ENV,
+        deps = ["@vk_sdk//:vulkan"],
+    )
+    ```
     """,
     attrs = dict(INSTALL_ATTRS, **{
         "build_file": attr.label(default = Label("//vulkan/private:template.BUILD")),
