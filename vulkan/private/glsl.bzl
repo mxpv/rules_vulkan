@@ -9,7 +9,7 @@ load("//vulkan/private:common.bzl", "resolve_includes")
 def _glsl_shader_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
 
-    compiled_file = ctx.actions.declare_file(ctx.label.name + ".out")
+    compiled_file = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + ".out")
     all_files = [compiled_file]
 
     args = ctx.actions.args()
@@ -84,6 +84,9 @@ glsl_shader = rule(
             allow_single_file = True,
             mandatory = True,
             doc = "Input GLSL shader source to compile",
+        ),
+        "out": attr.string(
+            doc = "Output filename. Defaults to `<name>.out`.",
         ),
         "stage": attr.string(
             mandatory = True,

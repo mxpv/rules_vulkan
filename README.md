@@ -83,6 +83,7 @@ hlsl_shader(
 glsl_shader(
     name = "hello_glsl",
     src = "shader.glsl",
+    out = "hello_glsl.spv",
     stage = "comp",
 )
 ```
