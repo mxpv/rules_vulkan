@@ -91,29 +91,6 @@ glsl_shader(
 For GLSL, you can omit `stage` when the filename identifies the shader stage,
 as in `lighting.frag` or `lighting.frag.glsl`. An explicit `stage` takes precedence.
 
-### Compiling shader variants
-
-Use a list comprehension in your `BUILD` file to compile the same shader with different sets of defines.
-
-```bazel
-load("@rules_vulkan//vulkan:defs.bzl", "glsl_shader")
-
-[
-    glsl_shader(
-        name = "material_" + variant,
-        src = "material.frag",
-        defines = defines,
-    )
-    for variant, defines in {
-        "basic": [],
-        "normal": ["USE_NORMAL_MAP"],
-        "full": ["USE_NORMAL_MAP", "USE_SHADOWS"],
-    }.items()
-]
-```
-
-You can build `:material_basic`, `:material_normal`, and `:material_full` independently.
-
 ### Linking the SDK into applications
 
 The SDK repository also provides C/C++ libraries. Depend on `:vulkan` to link the Vulkan loader, and list compiled

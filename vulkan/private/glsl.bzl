@@ -102,7 +102,30 @@ def _glsl_shader_impl(ctx):
 glsl_shader = rule(
     implementation = _glsl_shader_impl,
     doc = """
-    Rule to compile GLSL shader.
+    Compiles a GLSL shader with `glslc`.
+
+    **Compiling shader variants**
+
+    Use a list comprehension in your `BUILD` file to compile the same shader with different sets of defines.
+
+    ```starlark
+    load("@rules_vulkan//vulkan:defs.bzl", "glsl_shader")
+
+    [
+        glsl_shader(
+            name = "material_" + variant,
+            src = "material.frag",
+            defines = defines,
+        )
+        for variant, defines in {
+            "basic": [],
+            "normal": ["USE_NORMAL_MAP"],
+            "full": ["USE_NORMAL_MAP", "USE_SHADOWS"],
+        }.items()
+    ]
+    ```
+
+    You can build `:material_basic`, `:material_normal`, and `:material_full` independently.
     """,
     attrs = {
         "src": attr.label(
