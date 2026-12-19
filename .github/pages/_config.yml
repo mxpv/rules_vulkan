@@ -1,0 +1,7 @@
+title: rules_vulkan API
+url: https://mxpv.github.io
+baseurl: /rules_vulkan
+
+# Keep heading IDs distinct from Stardoc's anchors.
+kramdown:
+  auto_id_prefix: api-
