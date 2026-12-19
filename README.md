@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.png" />
+  <img src=".github/logo.png" />
 </p>
 
 # rules_vulkan
@@ -11,22 +11,22 @@
 `rules_vulkan` is a set of [Bazel](https://bazel.build) rules for integrating the [Vulkan SDK](https://vulkan.lunarg.com/)
 into your builds. It streamlines downloading, installing, and using Vulkan SDKs across major platforms.
 
-- [Documentation](./docs/index.md)
-  + [`glsl_shader`](./docs/index.md#glsl_shader) compiles GLSL shaders with `glslc`.
-  + [`hlsl_shader`](./docs/index.md#hlsl_shader) compiles HLSL shaders to DXIL or SPIR-V with `dxc`.
-  + [`slang_shader`](./docs/index.md#slang_shader) compiles Slang shaders with `slangc`.
-  + [`spirv_cross`](./docs/index.md#spirv_cross) converts SPIR-V to GLSL, HLSL, MSL or reflection JSON.
-  + [`spirv_opt`](./docs/index.md#spirv_opt) optimizes SPIR-V modules with `spirv-opt`.
-  + [`spirv_val_test`](./docs/index.md#spirv_val_test) is a Bazel test target that runs `spirv-val` on SPIR-V modules.
-  + [`shader_group`](./docs/index.md#shader_group) groups shaders, merges their metadata and packages them.
-  + [`install_sdk`](./docs/index.md#install_sdk) downloads and installs a Vulkan SDK (`download_sdk` is an alias).
-  + [`local_sdk`](./docs/index.md#local_sdk) imports a Vulkan SDK already installed on the machine.
+- [Documentation](https://mxpv.github.io/rules_vulkan/)
+  + [`glsl_shader`](https://mxpv.github.io/rules_vulkan/#glsl_shader) compiles GLSL shaders with `glslc`.
+  + [`hlsl_shader`](https://mxpv.github.io/rules_vulkan/#hlsl_shader) compiles HLSL shaders to DXIL or SPIR-V with `dxc`.
+  + [`slang_shader`](https://mxpv.github.io/rules_vulkan/#slang_shader) compiles Slang shaders with `slangc`.
+  + [`spirv_cross`](https://mxpv.github.io/rules_vulkan/#spirv_cross) converts SPIR-V to GLSL, HLSL, MSL or reflection JSON.
+  + [`spirv_opt`](https://mxpv.github.io/rules_vulkan/#spirv_opt) optimizes SPIR-V modules with `spirv-opt`.
+  + [`spirv_val_test`](https://mxpv.github.io/rules_vulkan/#spirv_val_test) is a Bazel test target that runs `spirv-val` on SPIR-V modules.
+  + [`shader_group`](https://mxpv.github.io/rules_vulkan/#shader_group) groups shaders, merges their metadata and packages them.
+  + [`install_sdk`](https://mxpv.github.io/rules_vulkan/#install_sdk) downloads and installs a Vulkan SDK (`download_sdk` is an alias).
+  + [`local_sdk`](https://mxpv.github.io/rules_vulkan/#local_sdk) imports a Vulkan SDK already installed on the machine.
 - [Download SDKs](https://vulkan.lunarg.com)
 
 ## Features
 - Fully automated SDK installation.
 - Maintains a list of [currently available](./vulkan/private/versions.json) SDK versions on `LunarG` with automated [nightly updates](https://github.com/mxpv/rules_vulkan/actions/workflows/update.yml).
-- Toolchains and rules for [`GLSL`](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#glsl_shader), [`HLSL`](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#hlsl_shader), and [`Slang`](https://github.com/mxpv/rules_vulkan/blob/main/docs/index.md#slang_shader).
+- Toolchains and rules for [`GLSL`](https://mxpv.github.io/rules_vulkan/#glsl_shader), [`HLSL`](https://mxpv.github.io/rules_vulkan/#hlsl_shader), and [`Slang`](https://mxpv.github.io/rules_vulkan/#slang_shader).
 - The [Slang C++ API](./e2e/smoke/slang_test.cc) is available through `@vk_sdk//:slang` with `#include <slang/slang.h>`.
 - Supports optional SDK components such as [Volk](https://github.com/zeux/volk) and [VMA](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator).
 - Runs on Linux (x86_64), macOS (Intel and Apple silicon) and Windows (x64 and ARM64) hosts.
@@ -122,7 +122,7 @@ register_toolchains("@vk_sdk//:all")
 ```
 
 An explicit `path` overrides `VULKAN_SDK`. The optional `version` checks the
-headers. A fourth component also checks the [SDK release](./docs/index.md#local_sdk).
+headers. A fourth component also checks the [SDK release](https://mxpv.github.io/rules_vulkan/#local_sdk).
 
 ### Optimizing and validating SPIR-V
 

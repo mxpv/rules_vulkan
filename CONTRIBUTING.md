@@ -23,12 +23,12 @@ Please ensure the following checks pass:
 
 ## Documentation
 
-If new APIs are introduced, they must be documented.
+Document public APIs in the `.bzl` files. When adding a new symbol, include it in
+the `//:docs` target in the root `BUILD` file.
 
-If documentation changes, regenerate the docs in a separate commit:
-```bash
-bazelisk run //docs:update
-```
+Run `bazelisk build //:docs` to preview the Markdown in `bazel-bin/index.md`.
+GitHub Actions publishes the [API reference](https://mxpv.github.io/rules_vulkan/)
+when changes to its inputs land on `main`.
 
 ## PR Guidelines
 

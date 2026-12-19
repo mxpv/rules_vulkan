@@ -21,8 +21,7 @@ HLSL, and Slang shaders, plus spirv-cross transpilation.
 - `bazelisk run :gazelle` - Update Gazelle-generated bzl_library targets
 
 ### Documentation
-- `bazelisk run //docs:update` - Update generated documentation
-- `bazelisk run //docs:update_test` - Verify documentation is up to date
+- `bazelisk build //:docs` - Generate the API reference in `bazel-bin/index.md`
 
 ### SDK Version Updates
 - `python tools/update_versions.py` - Fetch latest Vulkan SDK versions and update versions.json incrementally
@@ -76,7 +75,7 @@ environment configuration.
 - Avoid adding comments that describe removed code or reference past implementation details
 
 ### Documentation Guidelines
-- **NEVER** edit `docs/index.md` directly - it is generated automatically via `bazelisk run //docs:update`
+- Add new public symbols to the `//:docs` target in the root `BUILD` file
 - Wrap all documentation at 120 characters for readability
 - Don't add trailing spaces at the end of lines
 - Update source documentation comments in `.bzl` files instead of generated docs
@@ -86,22 +85,20 @@ environment configuration.
 - Wrap commit message bodies at 80 characters for readability
 - PR titles are used to generate changelog, so they must be formatted accordingly and clearly describe the feature or fix
 - **IMPORTANT**: Before making a commit, always run formatter and linter: `bazelisk run :fmt` and `bazelisk run :lint`
-- Before opening a PR, ensure documentation is up to date: `bazelisk run //docs:update`
 - **CRITICAL**: For PR descriptions, keep them concise and descriptive - limit to a couple of sentences that clearly explain the change. **NEVER** use structured formatting such as bullet points, sections like "Summary", "Test plan", "Changes", "Usage", or other elaborate formatting. Just write a simple paragraph describing what the change does.
 - Don't add "Generated with [Claude Code](https://claude.ai/code)" to commit messages.
 - Don't add "Co-Authored-By: Claude <noreply@anthropic.com>" to commit messages.
 
 ### Pre-Push Checklist
 Before pushing code to the repository, ensure the following steps are completed:
-1. Update documentation: `bazelisk run //docs:update`
-2. Update Gazelle-generated bzl_library targets: `bazelisk run :gazelle`
-3. Run buildifier linter and formatter: `bazelisk run :lint` and `bazelisk run :fmt`
-4. Execute e2e tests to verify functionality
+1. Update Gazelle-generated bzl_library targets: `bazelisk run :gazelle`
+2. Run buildifier linter and formatter: `bazelisk run :lint` and `bazelisk run :fmt`
+3. Execute e2e tests to verify functionality
 
 ## Documentation
 
-Generated API documentation is available in `docs/index.md` with detailed descriptions of all rules, attributes,
-and providers.
+The Docs workflow publishes the [API reference](https://mxpv.github.io/rules_vulkan/) to GitHub Pages
+when its inputs change on `main`.
 
 ## Testing
 

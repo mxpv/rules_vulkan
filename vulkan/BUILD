@@ -8,12 +8,6 @@ toolchain_type(
 )
 
 bzl_library(
-    name = "bzl_lib",
-    visibility = ["//docs:__subpackages__"],
-    deps = ["//vulkan/private:bzl_lib"],
-)
-
-bzl_library(
     name = "defs",
     srcs = ["defs.bzl"],
     visibility = ["//visibility:public"],

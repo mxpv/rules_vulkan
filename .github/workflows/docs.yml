@@ -1,0 +1,65 @@
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/docs.yml'
+      - '.bazelversion'
+      - 'BUILD'
+      - 'MODULE.bazel'
+      - 'vulkan/BUILD'
+      - 'vulkan/defs.bzl'
+      - 'vulkan/providers.bzl'
+      - 'vulkan/toolchains.bzl'
+      - 'vulkan/private/BUILD'
+      - 'vulkan/private/*.bzl'
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+      - run: bazelisk build //:docs --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
+
+      - uses: pandoc/actions/setup@v1
+        with:
+          version: '3.15'
+      - name: Render API reference
+        run: |
+          mkdir -p _site
+          # Keep generated heading IDs distinct from Stardoc's anchors.
+          pandoc bazel-bin/index.md --from=gfm --standalone --toc --id-prefix=api- \
+            --metadata title="rules_vulkan API" --metadata lang=en \
+            --variable mainfont=system-ui --variable maxwidth=72em \
+            --output _site/index.html
+      - uses: actions/upload-pages-artifact@v5
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
