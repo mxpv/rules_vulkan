@@ -24,10 +24,10 @@ def _hlsl_shader_impl(ctx):
 
     extra_opts = ctx.attr._extra_opts[BuildSettingInfo].value
 
-    # Output extension follows the backend: `.spv` when `-spirv` is passed, `.cso` otherwise.
+    # The backend determines the default extension.
     spirv = "-spirv" in ctx.attr.opts or "-spirv" in extra_opts
     ext = ".spv" if spirv else ".cso"
-    compiled_file = ctx.actions.declare_file(ctx.label.name + ext)
+    compiled_file = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + ext)
     all_files = [compiled_file]
 
     args = ctx.actions.args()
@@ -127,6 +127,9 @@ hlsl_shader = rule(
             mandatory = True,
             doc = "Input HLSL shader source file",
         ),
+        "out": attr.string(
+            doc = "Compiled shader filename. Defaults to `<name>.cso` for DXIL or `<name>.spv` for SPIR-V.",
+        ),
         "entry": attr.string(
             default = "main",
             doc = "Entry point name",
@@ -175,8 +178,8 @@ hlsl_shader = rule(
         "opts": attr.string_list(
             doc = """Additional arguments to pass to the DXC compiler.
 
-            Pass `-spirv` here (or globally via `//vulkan/settings:dxc_opts`) to emit SPIR-V; the rule detects the
-            flag and selects the `.spv` output extension accordingly. Otherwise the rule emits `.cso` (DXIL).
+            Pass `-spirv` here or globally via `//vulkan/settings:dxc_opts` to emit SPIR-V.
+            The `out` filename does not change the output format.
 
             Flags from `//vulkan/settings:dxc_opts` are appended after these, so the global build setting takes
             precedence on conflicting flags.

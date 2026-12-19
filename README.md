@@ -74,6 +74,7 @@ load("@rules_vulkan//vulkan:defs.bzl", "glsl_shader", "hlsl_shader")
 hlsl_shader(
     name = "hello_hlsl",
     src = "shader.hlsl",
+    out = "compute.spv",
     entry = "CSMain",
     target = "cs_6_0",
     opts = ["-spirv"],
