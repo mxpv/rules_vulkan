@@ -1,7 +1,7 @@
 """Tests for local SDKs, mirrors and Windows registration cleanup."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//vulkan/private:install.bzl", "cleanup_windows_sdk", "header_version", "inspect_local_sdk", "mirror_downloads")
+load("//vulkan/private:install.bzl", "cleanup_windows_sdk", "header_version", "inspect_local_sdk", "mirror_downloads", "vulkan_env")
 
 _ROOT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
 _KEY = _ROOT + "\\{12345678-90ab-cdef-1234-567890abcdef}"
@@ -128,5 +128,25 @@ def _header_version_test_impl(ctx):
 
 _header_version_test = unittest.make(_header_version_test_impl)
 
+def _vulkan_env_test_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, {
+        "VULKAN_SDK": "C:/Vulkan SDK",
+        "VK_ADD_LAYER_PATH": "C:/Vulkan SDK/Bin",
+    }, vulkan_env("windows", "C:/Vulkan SDK"))
+    asserts.equals(env, {
+        "VULKAN_SDK": "/sdk",
+        "VK_ADD_LAYER_PATH": "/sdk/share/vulkan/explicit_layer.d",
+        "LD_LIBRARY_PATH": "/sdk/lib",
+    }, vulkan_env("linux", "/sdk"))
+    asserts.equals(env, {
+        "VULKAN_SDK": "/sdk",
+        "VK_ADD_LAYER_PATH": "/sdk/share/vulkan/explicit_layer.d",
+        "VK_DRIVER_FILES": "/sdk/share/vulkan/icd.d/MoltenVK_icd.json",
+    }, vulkan_env("macos", "/sdk"))
+    return unittest.end(env)
+
+_vulkan_env_test = unittest.make(_vulkan_env_test_impl)
+
 def install_tests(name):
-    unittest.suite(name, _cleanup_test, _mirror_test, _local_sdk_test, _header_version_test)
+    unittest.suite(name, _cleanup_test, _mirror_test, _local_sdk_test, _header_version_test, _vulkan_env_test)
