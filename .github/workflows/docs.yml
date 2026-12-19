@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   build:
+    name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -51,6 +52,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
 
   deploy:
+    name: Deploy
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
