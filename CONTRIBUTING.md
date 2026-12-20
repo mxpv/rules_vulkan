@@ -21,6 +21,14 @@ Please ensure the following checks pass:
    bazelisk run :lint
    ```
 
+## Updating Vulkan SDK versions
+
+Run `bazelisk run //tools:update_versions` to refresh
+`vulkan/private/versions.json` from LunarG. Bazel selects the Python toolchain.
+Append `-- --retry-missing` to recheck platforms missing from cached releases.
+
+Run `bazelisk test //tools:all` to test the updater offline.
+
 ## Documentation
 
 Document public APIs in the `.bzl` files. When adding a new symbol, include it in

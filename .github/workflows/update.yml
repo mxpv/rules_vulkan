@@ -17,9 +17,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-      
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+
       - name: Run version update script
-        run: python3 tools/update_versions.py
+        run: bazelisk run //tools:update_versions
       
       - name: Check for changes
         id: changes
