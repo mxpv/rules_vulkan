@@ -11,7 +11,7 @@ HLSL, and Slang shaders, plus spirv-cross transpilation.
 ## Common Commands
 
 ### Build and Test
-- `bazelisk test //vulkan/tests/...` - Run unit tests
+- `bazelisk test //vulkan/tests/... //tools:all` - Run unit tests
 - `bazelisk run :app --verbose_failures` - Run the e2e smoke test (from e2e/smoke directory)
 - `bazelisk build //...` - Build all targets
 
@@ -24,7 +24,7 @@ HLSL, and Slang shaders, plus spirv-cross transpilation.
 - `bazelisk build //:docs` - Generate the API reference in `bazel-bin/index.md`
 
 ### SDK Version Updates
-- `python tools/update_versions.py` - Fetch latest Vulkan SDK versions and update versions.json incrementally
+- `bazelisk run //tools:update_versions` - Fetch latest Vulkan SDK versions and update versions.json incrementally
 - The script only queries new versions not already in versions.json to avoid rate limiting
 - Check for changes in versions.json - if there are changes, create a PR with the updates
 - If no changes, report "no new versions available" and specify the latest currently available version
@@ -36,9 +36,7 @@ HLSL, and Slang shaders, plus spirv-cross transpilation.
 **Vulkan SDK Management**: The `download_sdk` rule and `vulkan_sdk` module extension handle automatic SDK download
 and installation. Available SDK versions are maintained in `vulkan/private/versions.json` (updated via
 `tools/update_versions.py`). The JSON file contains a list of known Vulkan SDK versions available on the LunarG
-website with their download URLs and checksums. Repository rules read this file directly using `ctx.read()`. Use
-`tools/update_versions.py` to incrementally fetch new versions - the script only queries versions not already present
-to avoid rate limiting.
+website with their download URLs and checksums. Repository rules read this file directly using `ctx.read()`.
 
 **Shader Compilation Rules**:
 - `glsl_shader` - Compiles GLSL shaders using glslc

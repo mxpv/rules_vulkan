@@ -64,7 +64,7 @@ jobs:
           disk-cache: ${{ github.workflow }}
           repository-cache: true
 
-      - run: bazelisk test //vulkan/tests/...
+      - run: bazelisk test //vulkan/tests/... //tools:all
         env:
           USE_BAZEL_VERSION: ${{ matrix.bazel }}
 

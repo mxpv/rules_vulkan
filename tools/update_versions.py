@@ -5,6 +5,7 @@
 
 import argparse
 import json
+import os
 import re
 import time
 import urllib.error
@@ -12,7 +13,8 @@ import urllib.request
 from pathlib import Path
 
 VERSIONS_URL = "https://vulkan.lunarg.com/sdk/versions.json"
-VERSIONS_JSON_PATH = Path(__file__).resolve().parents[1] / "vulkan/private/versions.json"
+WORKSPACE = Path(os.environ.get("BUILD_WORKSPACE_DIRECTORY", Path(__file__).resolve().parents[1]))
+VERSIONS_JSON_PATH = WORKSPACE / "vulkan/private/versions.json"
 PLATFORMS = ["linux", "mac", "windows", "warm"]
 
 # Retrieve checksums.

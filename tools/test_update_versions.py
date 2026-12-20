@@ -73,3 +73,7 @@ class UpdateTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             updater.main()
         self.assertEqual(self.path.read_text(), "{}")
+
+
+if __name__ == "__main__":
+    unittest.main()
