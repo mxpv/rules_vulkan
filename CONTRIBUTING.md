@@ -25,7 +25,8 @@ Please ensure the following checks pass:
 
 Run `bazelisk run //tools:update_versions` to refresh
 `vulkan/private/versions.json` from LunarG. Bazel selects the Python toolchain.
-Append `-- --retry-missing` to recheck platforms missing from cached releases.
+The updater checks each platform's catalog, so it picks up packages added
+after a release. It reuses cached checksums and skips unchanged writes.
 
 Run `bazelisk test //tools:all` to test the updater offline.
 
