@@ -25,7 +25,7 @@ HLSL, and Slang shaders, plus spirv-cross transpilation.
 
 ### SDK Version Updates
 - `bazelisk run //tools:update_versions` - Fetch latest Vulkan SDK versions and update versions.json incrementally
-- The script only queries new versions not already in versions.json to avoid rate limiting
+- The script checks each platform's catalog and fetches checksums for new or incomplete packages.
 - Check for changes in versions.json - if there are changes, create a PR with the updates
 - If no changes, report "no new versions available" and specify the latest currently available version
 
