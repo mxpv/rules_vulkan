@@ -13,12 +13,12 @@ Please ensure the following checks pass:
 
 2. Formatting is correct:
    ```bash
-   bazelisk run :fmt
+   bazelisk run //tools:fmt
    ```
 
 3. Lints are passing:
    ```bash
-   bazelisk run :lint
+   bazelisk run //tools:lint
    ```
 
 ## Updating Vulkan SDK versions
@@ -28,14 +28,14 @@ Run `bazelisk run //tools:update_versions` to refresh
 The updater checks each platform's catalog, so it picks up packages added
 after a release. It reuses cached checksums and skips unchanged writes.
 
-Run `bazelisk test //tools:all` to test the updater offline.
+Run `bazelisk test --build_tests_only //tools:all` to test the updater offline.
 
 ## Documentation
 
 Document public APIs in the `.bzl` files. When adding a new symbol, include it in
-the `//:docs` target in the root `BUILD` file.
+the `//tools:docs_rules` target in `tools/BUILD`.
 
-Run `bazelisk build //:docs` to preview the Markdown in `bazel-bin/index.md`.
+Run `bazelisk build //tools:docs` to preview the Markdown in `bazel-bin/tools/index.md`.
 GitHub Actions publishes the [API reference](https://mxpv.github.io/rules_vulkan/)
 when changes to its inputs land on `main`.
 

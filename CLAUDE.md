@@ -11,17 +11,17 @@ HLSL, and Slang shaders, plus spirv-cross transpilation.
 ## Common Commands
 
 ### Build and Test
-- `bazelisk test //vulkan/tests/... //tools:all` - Run unit tests
+- `bazelisk test --build_tests_only //vulkan/tests/... //tools:all` - Run unit tests
 - `bazelisk run :app --verbose_failures` - Run the e2e smoke test (from e2e/smoke directory)
 - `bazelisk build //...` - Build all targets
 
 ### Linting and Formatting
-- `bazelisk run :lint` - Check Bazel file formatting (lint mode)
-- `bazelisk run :fmt` - Format Bazel files with buildifier
-- `bazelisk run :gazelle` - Update Gazelle-generated bzl_library targets
+- `bazelisk run //tools:lint` - Check Bazel file formatting (lint mode)
+- `bazelisk run //tools:fmt` - Format Bazel files with buildifier
+- `bazelisk run //tools:gazelle` - Update Gazelle-generated bzl_library targets
 
 ### Documentation
-- `bazelisk build //:docs` - Generate the API reference in `bazel-bin/index.md`
+- `bazelisk build //tools:docs` - Generate the API reference in `bazel-bin/tools/index.md`
 
 ### SDK Version Updates
 - `bazelisk run //tools:update_versions` - Fetch latest Vulkan SDK versions and update versions.json incrementally
@@ -75,7 +75,7 @@ environment configuration.
 - Avoid adding comments that describe removed code or reference past implementation details
 
 ### Documentation Guidelines
-- Add new public symbols to the `//:docs` target in the root `BUILD` file
+- Add new public symbols to the `//tools:docs_rules` target in `tools/BUILD`
 - Wrap all documentation at 120 characters for readability
 - Don't add trailing spaces at the end of lines
 - Update source documentation comments in `.bzl` files instead of generated docs
@@ -84,15 +84,15 @@ environment configuration.
 - Use descriptive commit messages that explain the change and its purpose
 - Wrap commit message bodies at 80 characters for readability
 - PR titles are used to generate changelog, so they must be formatted accordingly and clearly describe the feature or fix
-- **IMPORTANT**: Before making a commit, always run formatter and linter: `bazelisk run :fmt` and `bazelisk run :lint`
+- **IMPORTANT**: Before making a commit, always run formatter and linter: `bazelisk run //tools:fmt` and `bazelisk run //tools:lint`
 - **CRITICAL**: For PR descriptions, keep them concise and descriptive - limit to a couple of sentences that clearly explain the change. **NEVER** use structured formatting such as bullet points, sections like "Summary", "Test plan", "Changes", "Usage", or other elaborate formatting. Just write a simple paragraph describing what the change does.
 - Don't add "Generated with [Claude Code](https://claude.ai/code)" to commit messages.
 - Don't add "Co-Authored-By: Claude <noreply@anthropic.com>" to commit messages.
 
 ### Pre-Push Checklist
 Before pushing code to the repository, ensure the following steps are completed:
-1. Update Gazelle-generated bzl_library targets: `bazelisk run :gazelle`
-2. Run buildifier linter and formatter: `bazelisk run :lint` and `bazelisk run :fmt`
+1. Update Gazelle-generated bzl_library targets: `bazelisk run //tools:gazelle`
+2. Run buildifier linter and formatter: `bazelisk run //tools:lint` and `bazelisk run //tools:fmt`
 3. Execute e2e tests to verify functionality
 
 ## Documentation
