@@ -3,14 +3,18 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
 
   - package-ecosystem: "bazel"
-    directory: "/"
+    directories:
+      - "/"
+      - "/e2e/smoke"
     schedule:
-      interval: "daily"
-
-  - package-ecosystem: "bazel"
-    directory: "/e2e/smoke"
-    schedule:
-      interval: "daily"
+      interval: "weekly"
+    groups:
+      bazel:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
