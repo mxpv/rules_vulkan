@@ -24,9 +24,27 @@ gazelle_binary(
     ],
 )
 
-stardoc(
+genrule(
     name = "docs",
-    out = "index.md",
+    srcs = [
+        "docs_rules.md",
+        "docs_extensions.md",
+    ],
+    outs = ["index.md"],
+    cmd = "cat $(SRCS) > $@",
+)
+
+stardoc(
+    name = "docs_extensions",
+    out = "docs_extensions.md",
+    input = "//vulkan:extensions.bzl",
+    symbol_names = ["vulkan_sdk"],
+    deps = ["//vulkan:extensions"],
+)
+
+stardoc(
+    name = "docs_rules",
+    out = "docs_rules.md",
     input = "//vulkan:defs.bzl",
     symbol_names = [
         # Rules
@@ -36,9 +54,7 @@ stardoc(
         "spirv_cross",
         "spirv_opt",
         "spirv_val_test",
-        "install_sdk",
         "local_sdk",
-        "download_sdk",
         "shader_group",
 
         # Toolchains

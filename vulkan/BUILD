@@ -1,6 +1,9 @@
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 
-exports_files(["defs.bzl"])
+exports_files([
+    "defs.bzl",
+    "extensions.bzl",
+])
 
 toolchain_type(
     name = "toolchain_type",
@@ -29,7 +32,11 @@ bzl_library(
     name = "extensions",
     srcs = ["extensions.bzl"],
     visibility = ["//visibility:public"],
-    deps = [":defs"],
+    deps = [
+        "//vulkan/private:install",
+        "//vulkan/private:resolve",
+        "//vulkan/private:sdk",
+    ],
 )
 
 bzl_library(

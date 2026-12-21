@@ -11,6 +11,7 @@ on:
       - 'MODULE.bazel'
       - 'vulkan/BUILD'
       - 'vulkan/defs.bzl'
+      - 'vulkan/extensions.bzl'
       - 'vulkan/providers.bzl'
       - 'vulkan/toolchains.bzl'
       - 'vulkan/private/BUILD'
