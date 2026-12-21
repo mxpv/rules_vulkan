@@ -101,5 +101,5 @@ when its inputs change on `main`.
 ## Testing
 
 The project has both unit tests (`vulkan/tests/`) and integration tests (`e2e/smoke/`). The CI runs tests across
-Windows, Linux, and macOS with multiple Bazel versions (7.x, 8.x, and 9.x). BCR presubmit tests validate the module
+Windows, Linux, and macOS with multiple Bazel versions (8.x and 9.x). BCR presubmit tests validate the module
 works correctly when published to the Bazel Central Registry.
