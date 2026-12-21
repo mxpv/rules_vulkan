@@ -147,7 +147,7 @@ def _macos_icd_test_impl(ctx):
             icds = macos_icds(repo, fake.sdk, local = local)
             asserts.equals(env, "/sdk/" + molten if molten in files else None, icds.get("moltenvk"))
             asserts.equals(env, "/sdk/" + kosmic if kosmic in files else None, icds.get("kosmickrisp"))
-            driver = vulkan_env("macos", "/sdk", icds).get("VK_DRIVER_FILES")
+            driver = vulkan_env("macos", "/sdk", icds).get("VK_ADD_DRIVER_FILES")
             asserts.equals(env, "/sdk/" + selected if selected else None, driver)
             asserts.equals(env, sorted([kosmic, molten]) if local else [], sorted(fake.watched))
     return unittest.end(env)

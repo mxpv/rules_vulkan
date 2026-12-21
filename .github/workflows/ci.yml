@@ -96,6 +96,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y mesa-vulkan-drivers
+          # The package contains several drivers. Run the following steps with the CPU driver only.
+          driver=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json)
+          echo "VK_DRIVER_FILES=$driver" >> "$GITHUB_ENV"
       - name: Test direct binary invocation
         run: |
           bazelisk run @vk_sdk//:spirv_cross -- --help
@@ -113,7 +116,9 @@ jobs:
       - name: Load KosmicKrisp through Vulkan
         if: runner.os == 'macOS'
         working-directory: e2e/kosmickrisp
-        run: bazelisk test :kosmickrisp --test_output=all
+        run: |
+          bazelisk test :kosmickrisp --test_output=all
+          bazelisk test :kosmickrisp --test_output=all --test_env=VK_DRIVER_FILES=/another_driver.json
       - name: Run volk smoke test
         run: bazelisk run :volk_app --verbose_failures
       - name: Build with the installed SDK
