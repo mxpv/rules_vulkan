@@ -89,6 +89,8 @@ jobs:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}
           repository-cache: true
+          # Keep the unpacked SDK out of the repository cache, which is archived after the job.
+          bazelrc: common --repo_contents_cache=~/.cache/bazel-repo-contents
       - name: Install Vulkan software driver
         if: runner.os == 'Linux'
         run: |
@@ -121,3 +123,6 @@ jobs:
             --repo_env=VULKAN_SDK="$(cat bazel-bin/sdk_path.txt)" \
             --extra_toolchains=@local_sdk//:all \
             :database @local_sdk//:vulkan @local_sdk//:volk
+      - name: Share the SDK between workspaces
+        if: runner.os == 'Linux'
+        run: ../shared_sdk/test.sh

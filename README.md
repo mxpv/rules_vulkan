@@ -19,7 +19,7 @@ into your builds. It streamlines downloading, installing, and using Vulkan SDKs 
   + [`spirv_opt`](https://mxpv.github.io/rules_vulkan/#spirv_opt) optimizes SPIR-V modules with `spirv-opt`.
   + [`spirv_val_test`](https://mxpv.github.io/rules_vulkan/#spirv_val_test) is a Bazel test target that runs `spirv-val` on SPIR-V modules.
   + [`shader_group`](https://mxpv.github.io/rules_vulkan/#shader_group) groups shaders, merges their metadata and packages them.
-  + [`install_sdk`](https://mxpv.github.io/rules_vulkan/#install_sdk) downloads and installs a Vulkan SDK (`download_sdk` is an alias).
+  + [`vulkan_sdk`](https://mxpv.github.io/rules_vulkan/#vulkan_sdk) is a module extension that downloads and installs Vulkan SDKs.
   + [`local_sdk`](https://mxpv.github.io/rules_vulkan/#local_sdk) imports a Vulkan SDK already installed on the machine.
 - [Download SDKs](https://vulkan.lunarg.com)
 
@@ -125,8 +125,8 @@ Bazel 9 enables it by default. On Bazel 8.3 or later, set its location in `.baze
 common --repo_contents_cache=~/.cache/bazel-repo-contents
 ```
 
-This applies to SDKs registered with `vulkan_sdk.toolchain`. On Windows and macOS each workspace installs its own SDK,
-because the installers can download components that Bazel can't verify.
+On Windows and macOS each workspace installs its own SDK, because the installers can download components that Bazel
+can't verify.
 
 ### Using an installed SDK
 

@@ -10,12 +10,19 @@ MACOS_ICDS = {
     "moltenvk": "share/vulkan/icd.d/MoltenVK_icd.json",
 }
 
+# Files that must exist after installing a component.
+_COMPONENT_FILES = {
+    "com.lunarg.vulkan.moltenvk": MACOS_ICDS["moltenvk"],
+    "com.lunarg.vulkan.vma": "include/vma/vk_mem_alloc.h",
+    "com.lunarg.vulkan.volk": "include/volk/volk.h",
+}
+
 def _exec(ctx, cmd):
     """Runs cmd and fails the repo rule on non-zero exit, dumping captured output to the log.
 
     When the bundled installer fails (e.g. LunarG HTTP is unreachable), `ctx.execute` does not
-    mark the repo as broken on its own — so the rule keeps running, writes a BUILD file, creates
-    a dangling `sdk` symlink, and Bazel records the fetch as successful. The user then sees a
+    mark the repo as broken on its own — so the rule keeps running and Bazel records the fetch as
+    successful. The user then sees a
     confusing downstream error (e.g. an empty-glob failure in the generated BUILD file).
 
     Calling `fail()` on non-zero exit both surfaces the captured stdout/stderr and tells Bazel
@@ -33,22 +40,21 @@ def _exec(ctx, cmd):
             "--- stderr ---",
             result.stderr,
         ]))
-    return result
 
-def _install_linux(ctx, sdk):
+def _install_linux(ctx):
     ctx.report_progress("Downloading and unpacking tarball...")
     ctx.download_and_extract(
-        sdk.url,
-        sha256 = sdk.sha,
+        ctx.attr.url,
+        sha256 = ctx.attr.sha,
         output = "sdk",
-        strip_prefix = sdk.version + "/x86_64",
+        strip_prefix = ctx.attr.version + "/x86_64",
     )
 
-def _install_macos(ctx, sdk):
+def _install_macos(ctx):
     ctx.report_progress("Downloading installer...")
     ctx.download_and_extract(
-        sdk.url,
-        sha256 = sdk.sha,
+        ctx.attr.url,
+        sha256 = ctx.attr.sha,
         output = "installer",
     )
 
@@ -58,27 +64,17 @@ def _install_macos(ctx, sdk):
     # The installer downloads components from internet, which Bazel can't really track.
     ctx.report_progress("Running installer...")
     cmd = [
-        "./installer/vulkansdk-macOS-{0}.app/Contents/MacOS/vulkansdk-macOS-{0}".format(sdk.version),
+        "./installer/vulkansdk-macOS-{0}.app/Contents/MacOS/vulkansdk-macOS-{0}".format(ctx.attr.version),
         "--root",
         ctx.path("unpack"),  # Warning: The installation path cannot be relative, please specify an absolute path.
         "--accept-licenses",
         "--default-answer",
         "--confirm-command",
         "install",
-    ] + sdk.components
+    ] + ctx.attr.components
     _exec(ctx, cmd)
 
-    # The Qt IFW installer sometimes exits 0 even when it produced nothing (e.g. when all
-    # requested components fail to resolve — it prints "No components available" and returns
-    # success). Verify the expected output landed before trusting the install.
-    if not ctx.path("unpack/macOS").exists:
-        fail("Vulkan SDK installer exited 0 but produced no output at unpack/macOS.")
-
     ctx.symlink("unpack/macOS/", "sdk")
-
-    moltenvk = "sdk/" + MACOS_ICDS["moltenvk"]
-    if "com.lunarg.vulkan.moltenvk" in sdk.components and not ctx.path(moltenvk).exists:
-        fail("MoltenVK was requested, but Vulkan SDK {} did not install {}.".format(sdk.version, moltenvk))
 
 _UNINSTALL_ROOT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
 
@@ -105,11 +101,11 @@ def _registry_string(ctx, key, name):
     return lines[1][len(prefix):]
 
 def cleanup_windows_sdk(ctx, sdk_path):
-    """Remove duplicate Qt IFW registrations left by copy_only=1 installs.
+    """Remove Qt IFW registrations, which the installer creates even with copy_only=1.
 
     Args:
         ctx: Repository context.
-        sdk_path: Absolute Windows path of the SDK being reinstalled.
+        sdk_path: Absolute Windows path of the installed SDK.
     """
 
     # The search can match any value. Verify each candidate independently.
@@ -135,15 +131,13 @@ def cleanup_windows_sdk(ctx, sdk_path):
         if location and location.lower() == sdk_path.lower():
             ctx.execute(["reg", "delete", key, "/f"])
 
-def _install_windows(ctx, sdk):
+def _install_windows(ctx):
     ctx.report_progress("Downloading installer...")
     ctx.download(
-        sdk.url,
-        sha256 = sdk.sha,
+        ctx.attr.url,
+        sha256 = ctx.attr.sha,
         output = "installer.exe",
     )
-
-    cleanup_windows_sdk(ctx, str(ctx.path("sdk")).replace("/", "\\"))
 
     # See https://vulkan.lunarg.com/doc/sdk/latest/windows/getting_started.html
     ctx.report_progress("Installing components...")
@@ -159,7 +153,7 @@ def _install_windows(ctx, sdk):
         "--default-answer",
         "--confirm-command",
         "install",
-    ] + sdk.components + [
+    ] + ctx.attr.components + [
         # For completely unattended installation and modifications,
         # the command prompt must be run as administrator.
         # There is an option to only copy the SDK files and not perform any operations to the registry
@@ -169,12 +163,15 @@ def _install_windows(ctx, sdk):
     ]
     _exec(ctx, cmd)
 
+    # Bazel manages this directory, so don't list it among the installed apps.
+    cleanup_windows_sdk(ctx, str(ctx.path("sdk")).replace("/", "\\"))
+
     # The installer expects to create the SDK directory, so add the runtime afterwards.
-    if sdk.runtime_url:
-        is_arm = sdk.host == "windows_arm64"
+    if ctx.attr.runtime_url:
+        is_arm = ctx.attr.host == "windows_arm64"
 
         ctx.report_progress("Downloading runtime...")
-        rt_url = sdk.runtime_url
+        rt_url = ctx.attr.runtime_url
 
         # The runtime version may differ from the SDK version (e.g. dot
         # releases like 1.4.341.1 reuse the 1.4.341.0 runtime).  Extract
@@ -184,7 +181,7 @@ def _install_windows(ctx, sdk):
 
         ctx.download_and_extract(
             rt_url,
-            sha256 = sdk.runtime_sha,
+            sha256 = ctx.attr.runtime_sha,
             output = "sdk/runtime",
             strip_prefix = "{}\\{}".format(
                 rt_dirname,
@@ -192,37 +189,44 @@ def _install_windows(ctx, sdk):
             ),
         )
 
-def install_files(ctx, sdk):
-    """Download the SDK into the `sdk` directory. On Windows, the runtime goes to `sdk/runtime`.
+def _sdk_impl(ctx):
+    if ctx.attr.error:
+        fail(ctx.attr.error)
 
-    Args:
-        ctx: Repository context.
-        sdk: Struct with the attributes of `sdk_files`.
-    """
-    if sdk.error:
-        fail(sdk.error)
-    if sdk.host.startswith("linux_"):
-        _install_linux(ctx, sdk)
-    elif sdk.host.startswith("darwin_"):
-        _install_macos(ctx, sdk)
+    linux = ctx.attr.host.startswith("linux_")
+    if linux:
+        _install_linux(ctx)
+    elif ctx.attr.host.startswith("darwin_"):
+        _install_macos(ctx)
     else:
-        _install_windows(ctx, sdk)
+        _install_windows(ctx)
 
-def _sdk_files_impl(ctx):
-    install_files(ctx, ctx.attr)
+    # The Qt IFW installer sometimes exits 0 even when it produced nothing (e.g. when all
+    # requested components fail to resolve — it prints "No components available" and returns
+    # success). Verify the expected output landed before trusting the install.
+    expected = ["include/vulkan/vulkan.h"] + [
+        _COMPONENT_FILES[component]
+        for component in ctx.attr.components
+        if component in _COMPONENT_FILES
+    ]
+    missing = [path for path in expected if not ctx.path("sdk/" + path).exists]
+    if missing:
+        fail("Vulkan SDK {} did not install {}.".format(ctx.attr.version, ", ".join(missing)))
+
     ctx.file("BUILD")
 
     # Bazel shares reproducible repositories between workspaces through the repo contents cache. Only the Linux SDK
     # qualifies, as it's a single archive with a checksum. Other platforms run an installer.
     # Bazel 8.3 introduced repo_metadata. Earlier releases don't have this cache.
     if hasattr(ctx, "repo_metadata"):
-        return ctx.repo_metadata(reproducible = ctx.attr.host.startswith("linux_"))
+        return ctx.repo_metadata(reproducible = linux)
     return None
 
-sdk_files = repository_rule(
-    implementation = _sdk_files_impl,
+sdk = repository_rule(
+    implementation = _sdk_impl,
     doc = """
-    Downloads the Vulkan SDK without generating any targets.
+    Downloads the Vulkan SDK into the `sdk` directory without generating any targets. On Windows, the runtime goes to
+    `sdk/runtime`.
 
     Bazel may share this repository between workspaces, so it must not contain files with absolute paths.
     `linked_sdk` generates those in a separate repository. The attributes are part of the cache key, so they
