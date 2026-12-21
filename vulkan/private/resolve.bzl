@@ -42,16 +42,17 @@ def normalize_version(version):
 
     return version
 
-def find_exact(ctx, version):
+def find_exact(ctx, version, platform):
     """
-    Find the exact record for the provided version in versions.json.
+    Find the download for the provided version and platform in versions.json.
 
     Args:
-        ctx: Repository context (only available in repository rules).
+        ctx: Repository or module extension context.
         version: exact version string to fetch info.
+        platform: LunarG download key.
 
     Returns:
-        A dictionary with URLs for each supported platform.
+        A tuple of the download dictionary and an error, one of which is None.
         Note: LunarG may release patch releases for certain platforms, so some platform entries might be missing.
     """
     versions = json.decode(ctx.read(Label("//vulkan/private:versions.json")))
@@ -59,6 +60,8 @@ def find_exact(ctx, version):
     # Metadata keys (e.g., "_latest_version") start with "_" and never match an SDK version.
     platforms = versions.get(version, None) if not version.startswith("_") else None
     if not platforms:
-        fail("Unsupported Vulkan SDK version: {}".format(version))
+        return None, "Unsupported Vulkan SDK version: {}".format(version)
+    if not platforms.get(platform):
+        return None, "Download URLs not found for platform {} and SDK {}".format(platform, version)
 
-    return platforms
+    return platforms[platform], None

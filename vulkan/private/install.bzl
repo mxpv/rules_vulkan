@@ -5,6 +5,7 @@ Vulkan SDK installer.
 load("@aspect_bazel_lib//lib:repo_utils.bzl", "repo_utils")
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load(":resolve.bzl", "PLATFORMS", "find_exact", "normalize_version", "resolve_platform")
+load(":sdk_files.bzl", "MACOS_ICDS", "install_files")
 
 # Shared attributes between install_sdk rule and the module extension tag class.
 INSTALL_ATTRS = {
@@ -61,52 +62,11 @@ INSTALL_ATTRS.update({
     for host in PLATFORMS
 })
 
-def _exec(ctx, cmd):
-    """Runs cmd and fails the repo rule on non-zero exit, dumping captured output to the log.
-
-    When the bundled installer fails (e.g. LunarG HTTP is unreachable), `ctx.execute` does not
-    mark the repo as broken on its own — so the rule keeps running, writes a BUILD file, creates
-    a dangling `sdk` symlink, and Bazel records the fetch as successful. The user then sees a
-    confusing downstream error (e.g. an empty-glob failure in the generated BUILD file).
-
-    Calling `fail()` on non-zero exit both surfaces the captured stdout/stderr and tells Bazel
-    the fetch failed, so the next build re-runs the rule from scratch.
-    """
-    result = ctx.execute(cmd)
-    if result.return_code != 0:
-        fail("\n".join([
-            "",
-            "Command exited with code {}:".format(result.return_code),
-            "  $ " + " ".join([str(c) for c in cmd]),
-            "",
-            "--- stdout ---",
-            result.stdout,
-            "--- stderr ---",
-            result.stderr,
-        ]))
-    return result
-
-def _install_linux(ctx, urls, version):
-    ctx.report_progress("Downloading and unpacking tarball...")
-    ctx.download_and_extract(
-        urls["url"],
-        sha256 = urls["sha"],
-        output = "unpack",
-        stripPrefix = version,
-    )
-
-    ctx.symlink("unpack/x86_64/", "sdk")
-
 def _installed(ctx, sdk, name, watch = True):
     path = sdk.get_child(name)
     if watch:
         ctx.watch(path)
     return path.exists
-
-_MACOS_ICDS = {
-    "kosmickrisp": "share/vulkan/icd.d/libkosmickrisp_icd.json",
-    "moltenvk": "share/vulkan/icd.d/MoltenVK_icd.json",
-}
 
 def macos_icds(ctx, sdk, local = False):
     """Find installed driver manifests in a macOS SDK.
@@ -122,160 +82,9 @@ def macos_icds(ctx, sdk, local = False):
     root = str(ctx.path("sdk"))
     return {
         driver: root + "/" + path
-        for driver, path in _MACOS_ICDS.items()
+        for driver, path in MACOS_ICDS.items()
         if _installed(ctx, sdk, path, watch = local)
     }
-
-def _install_macos(ctx, urls, version):
-    ctx.report_progress("Downloading installer...")
-    ctx.download_and_extract(
-        urls["url"],
-        sha256 = urls["sha"],
-        output = "installer",
-    )
-
-    # Install Vulkan components from terminal
-    # See https://vulkan.lunarg.com/doc/view/1.3.283.0/mac/getting_started.html
-    #
-    # The installer downloads components from internet, which Bazel can't really track.
-    # And hence this gets invoked every time any dependent targets are built.
-    #
-    # To mitigate this, this will check if "sdk" symlink already exists, and if so, the
-    # download will be skipped.
-    #
-    # This is not ideal and might need to be revisited in future, but it works.
-    if not ctx.path("sdk").exists:
-        ctx.report_progress("Running installer...")
-        cmd = [
-            "./installer/vulkansdk-macOS-{0}.app/Contents/MacOS/vulkansdk-macOS-{0}".format(version),
-            "--root",
-            ctx.path("unpack"),  # Warning: The installation path cannot be relative, please specify an absolute path.
-            "--accept-licenses",
-            "--default-answer",
-            "--confirm-command",
-            "install",
-        ] + ctx.attr.macos_components
-        _exec(ctx, cmd)
-
-        # The Qt IFW installer sometimes exits 0 even when it produced nothing (e.g. when all
-        # requested components fail to resolve — it prints "No components available" and returns
-        # success). Verify the expected output landed before trusting the install.
-        if not ctx.path("unpack/macOS").exists:
-            fail("Vulkan SDK installer exited 0 but produced no output at unpack/macOS.")
-
-        ctx.symlink("unpack/macOS/", "sdk")
-
-_UNINSTALL_ROOT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
-
-def _is_uninstall_key(key):
-    # Qt IFW creates a GUID directly under the current user's Uninstall key.
-    if not key.startswith(_UNINSTALL_ROOT + "\\{") or not key.endswith("}"):
-        return False
-    parts = key[len(_UNINSTALL_ROOT) + 2:-1].split("-")
-    return (
-        [len(p) for p in parts] == [8, 4, 4, 4, 12] and
-        all([c in "0123456789abcdef" for c in "".join(parts).lower().elems()])
-    )
-
-def _registry_string(ctx, key, name):
-    result = ctx.execute(["reg", "query", key, "/v", name])
-    if result.return_code != 0:
-        return None
-
-    # Only accept a single REG_SZ from the requested key and value.
-    lines = result.stdout.strip("\r\n").replace("\r\n", "\n").split("\n")
-    prefix = "    {}    REG_SZ    ".format(name)
-    if len(lines) != 2 or lines[0] != key or not lines[1].startswith(prefix):
-        return None
-    return lines[1][len(prefix):]
-
-def cleanup_windows_sdk(ctx, sdk_path):
-    """Remove duplicate Qt IFW registrations left by copy_only=1 installs.
-
-    Args:
-        ctx: Repository context.
-        sdk_path: Absolute Windows path of the SDK being reinstalled.
-    """
-
-    # The search can match any value. Verify each candidate independently.
-    result = ctx.execute(["reg", "query", _UNINSTALL_ROOT, "/s", "/f", sdk_path, "/d", "/e"])
-    if result.return_code != 0:
-        return
-
-    for line in result.stdout.split("\n"):
-        key = line.strip()
-        if not _is_uninstall_key(key):
-            continue
-        if _registry_string(ctx, key, "Publisher") != "LunarG Inc.":
-            continue
-        name = _registry_string(ctx, key, "DisplayName")
-        if name != "Vulkan SDK":
-            version = _registry_string(ctx, key, "DisplayVersion")
-            if not version or name != "Vulkan SDK " + version:
-                continue
-            parts = version.split(".")
-            if len(parts) != 4 or not all([part.isdigit() for part in parts]):
-                continue
-        location = _registry_string(ctx, key, "InstallLocation")
-        if location and location.lower() == sdk_path.lower():
-            ctx.execute(["reg", "delete", key, "/f"])
-
-def _install_windows(ctx, urls, host):
-    ctx.report_progress("Downloading installer...")
-    ctx.download(
-        urls["url"],
-        sha256 = urls["sha"],
-        output = "installer.exe",
-    )
-
-    skip_rt = ctx.attr.windows_skip_runtime
-
-    if not skip_rt:
-        is_arm = host == "windows_arm64"
-
-        ctx.report_progress("Downloading runtime...")
-        rt_url = urls["runtime_url"]
-
-        # The runtime version may differ from the SDK version (e.g. dot
-        # releases like 1.4.341.1 reuse the 1.4.341.0 runtime).  Extract
-        # the version that appears in the zip's directory name from the URL.
-        rt_filename = rt_url.rsplit("/", 1)[-1]  # e.g. VulkanRT-X64-1.4.341.0-Components.zip
-        rt_dirname = rt_filename.removesuffix(".zip")  # VulkanRT-X64-1.4.341.0-Components
-
-        ctx.download_and_extract(
-            rt_url,
-            sha256 = urls["runtime_sha"],
-            strip_prefix = "{}\\{}".format(
-                rt_dirname,
-                "" if is_arm else "x64",  # on x64 there is an additional x64 subdirectory
-            ),
-        )
-
-    cleanup_windows_sdk(ctx, str(ctx.path("sdk")).replace("/", "\\"))
-
-    # See https://vulkan.lunarg.com/doc/sdk/latest/windows/getting_started.html
-    ctx.report_progress("Installing components...")
-
-    cmd = [
-        "cmd.exe",
-        "/c",
-        str(ctx.path("installer.exe")),
-        "--root",
-        ctx.path("sdk"),
-        "--verbose",
-        "--accept-licenses",
-        "--default-answer",
-        "--confirm-command",
-        "install",
-    ] + ctx.attr.windows_components + [
-        # For completely unattended installation and modifications,
-        # the command prompt must be run as administrator.
-        # There is an option to only copy the SDK files and not perform any operations to the registry
-        # such as setting up new layers, creating shortcuts, and adjustments to the system path.
-        # For the copy only option, append copy_only=1 to the end of the command line installer executable.
-        "copy_only=1",
-    ]
-    _exec(ctx, cmd)
 
 _VMA_TARGET = """\
 cc_library(
@@ -305,58 +114,109 @@ def mirror_downloads(host, attrs):
         attrs: SDK installation attributes.
 
     Returns:
-        The host's download dictionary, or None for the bundled catalog.
+        A tuple of the host's download dictionary and an error. Both are None for the bundled catalog.
     """
     if not any([getattr(attrs, key) for key in PLATFORMS]):
-        return None
+        return None, None
 
     downloads = getattr(attrs, host, None)
     if not downloads:
-        fail("Missing custom SDK download for '{}'".format(host))
+        return None, "Missing custom SDK download for '{}'".format(host)
 
     required = ["url", "sha"]
     if host.startswith("windows_") and not attrs.windows_skip_runtime:
         required.extend(["runtime_url", "runtime_sha"])
     for key in required:
         if not downloads.get(key):
-            fail("Custom SDK download for '{}' requires '{}'".format(host, key))
-    return downloads
+            return None, "Custom SDK download for '{}' requires '{}'".format(host, key)
+    return downloads, None
 
-def _install_impl(ctx):
-    version = normalize_version(ctx.attr.version)
-    host, platform, cpu = resolve_platform(ctx)
+def resolve_download(ctx, attrs):
+    """Find what to download for the current host.
 
-    urls = mirror_downloads(host, ctx.attr)
-    if urls == None:
-        urls = find_exact(ctx, version).get(platform)
-        if not urls:
-            fail("Download URLs not found for platform {} and SDK {}".format(platform, version))
+    Args:
+        ctx: Repository or module extension context.
+        attrs: SDK installation attributes.
 
-    icds = {}
-    if repo_utils.is_linux(ctx):
-        _install_linux(ctx, urls, version)
-
-        # The Linux archive bundles both optional components.
-        components = ["com.lunarg.vulkan.vma", "com.lunarg.vulkan.volk"]
-    elif repo_utils.is_darwin(ctx):
-        _install_macos(ctx, urls, version)
-        components = ctx.attr.macos_components
-        icds = macos_icds(ctx, ctx.path("sdk"))
-        if "com.lunarg.vulkan.moltenvk" in components and "moltenvk" not in icds:
-            fail("MoltenVK was requested, but Vulkan SDK {} did not install sdk/{}.".format(version, _MACOS_ICDS["moltenvk"]))
+    Returns:
+        A dictionary with all attributes of `sdk_files`. Problems are stored in `error` instead of failing here,
+        because the extension also evaluates SDKs that the build doesn't use.
+    """
+    version = normalize_version(attrs.version)
+    host = repo_utils.platform(ctx)
+    urls = None
+    if host not in PLATFORMS:
+        error = "Unsupported Vulkan SDK platform: {}".format(host)
     else:
-        # resolve_platform has already rejected hosts other than Linux, macOS and Windows.
-        _install_windows(ctx, urls, host)
-        components = ctx.attr.windows_components
+        urls, error = mirror_downloads(host, attrs)
+        if not urls and not error:
+            urls, error = find_exact(ctx, version, PLATFORMS[host][0])
+    urls = urls or {}
 
+    windows = host.startswith("windows_")
+    runtime = windows and not attrs.windows_skip_runtime
+    if not error:
+        # Files without a checksum must not end up in the shared cache.
+        required = ["url", "sha"] + (["runtime_url", "runtime_sha"] if runtime else [])
+        missing = [key for key in required if not urls.get(key)]
+        if missing:
+            error = "Vulkan SDK {} for '{}' is missing {}".format(version, host, ", ".join(missing))
+
+    components = []
+    if windows:
+        components = attrs.windows_components
+    elif host.startswith("darwin_"):
+        components = attrs.macos_components
+
+    return {
+        "components": components,
+        "error": error or "",
+        "host": host,
+        "runtime_sha": urls.get("runtime_sha", "") if runtime else "",
+        "runtime_url": urls.get("runtime_url", "") if runtime else "",
+        "sha": urls.get("sha", ""),
+        "url": urls.get("url", ""),
+        "version": version,
+    }
+
+def _generate_sdk(ctx, components):
+    """Generates targets and environment for the SDK in the `sdk` directory."""
+    _, _, cpu = resolve_platform(ctx)
+
+    # The Linux archive bundles both optional components.
+    linux = repo_utils.is_linux(ctx)
     _write_sdk(
         ctx,
         cpu,
-        has_vma = "com.lunarg.vulkan.vma" in components,
-        has_volk = "com.lunarg.vulkan.volk" in components,
+        has_vma = linux or "com.lunarg.vulkan.vma" in components,
+        has_volk = linux or "com.lunarg.vulkan.volk" in components,
         skip_runtime = ctx.attr.windows_skip_runtime,
-        icds = icds,
+        icds = macos_icds(ctx, ctx.path("sdk")) if repo_utils.is_darwin(ctx) else {},
     )
+
+def _install_impl(ctx):
+    sdk = struct(**resolve_download(ctx, ctx.attr))
+    install_files(ctx, sdk)
+    _generate_sdk(ctx, sdk.components)
+
+def _linked_sdk_impl(ctx):
+    ctx.symlink(ctx.path(ctx.attr.files).dirname.get_child("sdk"), "sdk")
+    _generate_sdk(ctx, ctx.attr.components)
+
+linked_sdk = repository_rule(
+    implementation = _linked_sdk_impl,
+    doc = """
+    Generates the same repository as `install_sdk` on top of an SDK downloaded by `sdk_files`.
+
+    This repository contains absolute paths, so each workspace has its own.
+    """,
+    attrs = {
+        "build_file": attr.label(default = Label("//vulkan/private:template.BUILD")),
+        "components": attr.string_list(doc = "Optional components installed on the current host."),
+        "files": attr.label(mandatory = True, doc = "BUILD file at the root of the `sdk_files` repository."),
+        "windows_skip_runtime": attr.bool(doc = "The SDK was downloaded without the Windows runtime."),
+    },
+)
 
 def inspect_local_sdk(ctx, sdk):
     """Check the SDK layout and track files that affect the generated targets.

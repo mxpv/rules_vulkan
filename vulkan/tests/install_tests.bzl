@@ -1,7 +1,8 @@
 """Tests for local SDKs, mirrors and Windows registration cleanup."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//vulkan/private:install.bzl", "cleanup_windows_sdk", "header_version", "inspect_local_sdk", "macos_icds", "mirror_downloads", "vulkan_env")
+load("//vulkan/private:install.bzl", "header_version", "inspect_local_sdk", "macos_icds", "mirror_downloads", "vulkan_env")
+load("//vulkan/private:sdk_files.bzl", "cleanup_windows_sdk")
 
 _ROOT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
 _KEY = _ROOT + "\\{12345678-90ab-cdef-1234-567890abcdef}"
@@ -57,18 +58,18 @@ def _mirror_test_impl(ctx):
     env = unittest.begin(ctx)
     platforms = ["linux_amd64", "darwin_amd64", "darwin_arm64", "windows_amd64", "windows_arm64"]
     mirrors = {host: {} for host in platforms}
-    asserts.equals(env, None, mirror_downloads("linux_amd64", struct(**mirrors)))
+    asserts.equals(env, (None, None), mirror_downloads("linux_amd64", struct(**mirrors)))
 
     for host in platforms:
         mirrors[host] = {"url": host + ".url", "sha": host + ".sha"}
     for host in ["windows_amd64", "windows_arm64"]:
         attrs = struct(windows_skip_runtime = True, **mirrors)
-        asserts.equals(env, mirrors[host], mirror_downloads(host, attrs))
+        asserts.equals(env, (mirrors[host], None), mirror_downloads(host, attrs))
         mirrors[host].update(runtime_url = host + ".zip", runtime_sha = host + ".zip.sha")
 
     attrs = struct(windows_skip_runtime = False, **mirrors)
     for host in platforms:
-        asserts.equals(env, mirrors[host], mirror_downloads(host, attrs))
+        asserts.equals(env, (mirrors[host], None), mirror_downloads(host, attrs))
     return unittest.end(env)
 
 _mirror_test = unittest.make(_mirror_test_impl)

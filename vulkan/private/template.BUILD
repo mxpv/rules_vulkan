@@ -52,7 +52,7 @@ _WINDOWS_SKIP_RUNTIME = {windows_skip_runtime}
 cc_import(
     name = "vulkan_dll",
     interface_library = "sdk/Lib/vulkan-1.lib",
-    shared_library = None if _WINDOWS_SKIP_RUNTIME else "vulkan-1.dll",
+    shared_library = None if _WINDOWS_SKIP_RUNTIME else "sdk/runtime/vulkan-1.dll",
     system_provided = _WINDOWS_SKIP_RUNTIME,
     target_compatible_with = [
         "@platforms//os:windows",
