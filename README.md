@@ -115,6 +115,19 @@ cc_binary(
 > during upgrades. Breaking changes are marked with the
 > [`breaking`](https://github.com/mxpv/rules_vulkan/pulls?q=is%3Apr+label%3Abreaking+is%3Aclosed) label on pull requests.
 
+### Sharing the SDK between workspaces
+
+On Linux, workspaces can share one unpacked SDK through Bazel's
+[repo contents cache](https://bazel.build/reference/command-line-reference#flag--repo_contents_cache).
+Bazel 9 enables it by default. On Bazel 8.3 or later, set its location in `.bazelrc`:
+
+```
+common --repo_contents_cache=~/.cache/bazel-repo-contents
+```
+
+This applies to SDKs registered with `vulkan_sdk.toolchain`. On Windows and macOS each workspace installs its own SDK,
+because the installers can download components that Bazel can't verify.
+
 ### Using an installed SDK
 
 Set `VULKAN_SDK` to the SDK root and register it in `MODULE.bazel`.

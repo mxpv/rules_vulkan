@@ -2,9 +2,12 @@
 Module extension to manage Vulkan SDKs.
 """
 
-load("//vulkan:defs.bzl", "INSTALL_ATTRS", "install_sdk", "local_sdk")
+load("//vulkan:defs.bzl", "INSTALL_ATTRS", "local_sdk")
+load("//vulkan/private:install.bzl", "linked_sdk", "resolve_download")
+load("//vulkan/private:sdk_files.bzl", "sdk_files")
 
-def _register(generated, name, rule, kwargs):
+def _is_new(generated, name, kwargs):
+    """Records a repository. Returns False for an exact duplicate and fails on a conflict."""
     if name in generated:
         if generated[name] != kwargs:
             fail(
@@ -19,19 +22,34 @@ def _register(generated, name, rule, kwargs):
                     kwargs,
                 ),
             )
-        return
+        return False
     generated[name] = kwargs
-    rule(name = name, **kwargs)
+    return True
 
 def _vulkan_sdk_impl(ctx):
     generated = {}
     for mod in ctx.modules:
         for tag in mod.tags.toolchain:
             name = tag.name if tag.name else "vulkan_sdk_{}".format(tag.version)
-            kwargs = {k: getattr(tag, k) for k in INSTALL_ATTRS}
-            _register(generated, name, install_sdk, kwargs)
+            if not _is_new(generated, name, {k: getattr(tag, k) for k in INSTALL_ATTRS}):
+                continue
+
+            # The repository name is part of the cache key. Derive it from the download, so that workspaces which
+            # name their SDK differently can still share the files.
+            download = resolve_download(ctx, tag)
+            files = "sdk_files_{}_{}".format(download["version"], hash(repr(download)))
+            if _is_new(generated, files, download):
+                sdk_files(name = files, **download)
+            linked_sdk(
+                name = name,
+                components = download["components"],
+                files = "@{}//:BUILD".format(files),
+                windows_skip_runtime = tag.windows_skip_runtime,
+            )
         for tag in mod.tags.local:
-            _register(generated, tag.name, local_sdk, {"path": tag.path, "version": tag.version})
+            kwargs = {"path": tag.path, "version": tag.version}
+            if _is_new(generated, tag.name, kwargs):
+                local_sdk(name = tag.name, **kwargs)
 
     return ctx.extension_metadata(
         reproducible = True,

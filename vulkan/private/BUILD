@@ -15,6 +15,7 @@ bzl_library(
     deps = [
         ":bzl_lib",
         ":resolve",
+        ":sdk_files",
         "@aspect_bazel_lib//lib:repo_utils",
         "@bazel_skylib//lib:paths",
     ],
@@ -95,5 +96,11 @@ bzl_library(
 bzl_library(
     name = "common",
     srcs = ["common.bzl"],
+    visibility = ["//vulkan:__subpackages__"],
+)
+
+bzl_library(
+    name = "sdk_files",
+    srcs = ["sdk_files.bzl"],
     visibility = ["//vulkan:__subpackages__"],
 )
