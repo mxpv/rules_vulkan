@@ -164,23 +164,36 @@ vulkan_sdk = module_extension(
     )
     ```
 
-    **Choosing a macOS driver**
+    **Choosing a Vulkan driver**
 
-    For both downloaded and local SDKs, `VULKAN_ENV` sets `VK_DRIVER_FILES` to **KosmicKrisp**
-    whenever its manifest is present, even if MoltenVK is also installed. Otherwise it selects
-    **MoltenVK**. If neither manifest exists, the loader uses its normal discovery paths.
+    By default, applications use the drivers installed on the system. On macOS, `VULKAN_ENV` also adds
+    a driver from the SDK by setting `VK_ADD_DRIVER_FILES`. It adds **KosmicKrisp** if its manifest is
+    present, even if MoltenVK is also installed, and **MoltenVK** otherwise. Bazel does not check that
+    KosmicKrisp can run, which requires Apple Silicon, macOS 26 or later and Metal 4.
 
-    KosmicKrisp requires Apple Silicon, macOS 26 or later and Metal 4. Bazel checks only the
-    manifests. If KosmicKrisp cannot run, the loader does not automatically retry with MoltenVK.
+    To use one specific driver, set `VK_DRIVER_FILES` to the absolute path of its manifest. The Vulkan
+    loader then ignores all other drivers, so results don't depend on what the system has installed.
+    For example, run tests with a CPU driver such as lavapipe or SwiftShader on a machine without a GPU:
 
-    `MOLTENVK_ICD` and `KOSMICKRISP_ICD` contain absolute manifest paths or an empty string
-    when unavailable. To prefer MoltenVK, pass `env = app_env` to the target. On SDK 1.4.370
-    or later, request MoltenVK with `macos_components = ["com.lunarg.vulkan.moltenvk"]`.
+    ```bash
+    bazel test --test_env=VK_DRIVER_FILES=/path/to/driver_icd.json //...
+    VK_DRIVER_FILES=/path/to/driver_icd.json bazel run //:app
+    ```
+
+    `bazel run` also picks up `VK_DRIVER_FILES`, or the older `VK_ICD_FILENAMES`, if your shell already
+    sets it. The loader ignores all these variables in elevated processes, such as Windows CI jobs that
+    run as administrator.
+
+    To change the default for a single target, override `VK_ADD_DRIVER_FILES` in its `env`. Setting
+    `VK_DRIVER_FILES` there instead locks the target to one driver, even if the command line sets another.
+    `MOLTENVK_ICD` and `KOSMICKRISP_ICD` contain absolute manifest paths or an empty string when
+    unavailable. On SDK 1.4.370 or later, request MoltenVK with
+    `macos_components = ["com.lunarg.vulkan.moltenvk"]`.
 
     ```bazel
     load("@vk_sdk//:env.bzl", "MOLTENVK_ICD", "VULKAN_ENV")
 
-    app_env = dict(VULKAN_ENV, VK_DRIVER_FILES = MOLTENVK_ICD) if MOLTENVK_ICD else VULKAN_ENV
+    app_env = dict(VULKAN_ENV, VK_ADD_DRIVER_FILES = MOLTENVK_ICD) if MOLTENVK_ICD else VULKAN_ENV
     ```
     """,
     tag_classes = {

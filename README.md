@@ -31,6 +31,7 @@ into your builds. It streamlines downloading, installing, and using Vulkan SDKs 
 - Supports optional SDK components such as [Volk](https://github.com/zeux/volk) and [VMA](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator).
 - CI runs unit and integration tests on Linux (x86_64), macOS (Apple silicon), and Windows (x64 and ARM64).
 - Supports [KosmicKrisp](https://docs.mesa3d.org/drivers/kosmickrisp.html) and MoltenVK on macOS.
+- Supports [pluggable Vulkan drivers](https://mxpv.github.io/rules_vulkan/#vulkan_sdk), including CPU drivers for CI.
 - Available on [BCR](https://registry.bazel.build/modules/rules_vulkan).
 
 

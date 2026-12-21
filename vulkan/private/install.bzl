@@ -190,7 +190,8 @@ def vulkan_env(os, sdk_root, icds = {}):
     if os == "linux":
         env["LD_LIBRARY_PATH"] = sdk_root + "/lib"
     elif os == "macos" and icds:
-        env["VK_DRIVER_FILES"] = icds.get("kosmickrisp") or icds["moltenvk"]
+        # The loader ignores this if VK_DRIVER_FILES is set, so users can still choose another driver.
+        env["VK_ADD_DRIVER_FILES"] = icds.get("kosmickrisp") or icds["moltenvk"]
     return env
 
 def _write_sdk(ctx, has_vma, has_volk, skip_runtime, icds):
