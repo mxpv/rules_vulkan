@@ -19,7 +19,7 @@ bazel_dep(name = "buildifier_prebuilt", version = "10.3.0.2", dev_dependency = T
 
 # Older Apple toolchains can redefine rules_cc's coverage features on macOS.
 bazel_dep(name = "apple_support", version = "2.14.0", dev_dependency = True)
-bazel_dep(name = "rules_python", version = "1.7.0", dev_dependency = True)
+bazel_dep(name = "rules_python", version = "2.5.2", dev_dependency = True)
 
 python = use_extension("@rules_python//python/extensions:python.bzl", "python", dev_dependency = True)
 python.defaults(python_version = "3.11")
