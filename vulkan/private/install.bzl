@@ -99,7 +99,7 @@ def _install_linux(ctx, urls, version):
 
 def _installed(ctx, sdk, name, watch = True):
     path = sdk.get_child(name)
-    if watch and hasattr(ctx, "watch"):
+    if watch:
         ctx.watch(path)
     return path.exists
 

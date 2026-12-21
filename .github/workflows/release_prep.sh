@@ -13,7 +13,7 @@ ARCHIVE="rules_vulkan-$TAG.tar.gz"
 git archive --format=tar --prefix=${PREFIX}/ ${TAG} | gzip > $ARCHIVE
 
 cat << EOF
-Requires Bazel 7 or later with Bzlmod. Add to your \`MODULE.bazel\` file:
+Requires Bazel 8 or later with Bzlmod. Add to your \`MODULE.bazel\` file:
 
 \`\`\`starlark
 bazel_dep(name = "rules_vulkan", version = "${TAG:1}")
