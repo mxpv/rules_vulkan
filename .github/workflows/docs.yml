@@ -7,8 +7,8 @@ on:
       - '.github/pages/**'
       - '.github/workflows/docs.yml'
       - '.bazelversion'
-      - 'BUILD'
       - 'MODULE.bazel'
+      - 'tools/BUILD'
       - 'vulkan/BUILD'
       - 'vulkan/defs.bzl'
       - 'vulkan/extensions.bzl'
@@ -42,9 +42,9 @@ jobs:
           repository-cache: true
       - name: Generate API reference
         run: |
-          bazelisk build //:docs --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
+          bazelisk build //tools:docs --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
           printf '* TOC\n{:toc}\n\n' > .github/pages/index.md
-          cat bazel-bin/index.md >> .github/pages/index.md
+          cat bazel-bin/tools/index.md >> .github/pages/index.md
       - uses: actions/jekyll-build-pages@v1
         with:
           source: .github/pages

@@ -23,7 +23,7 @@ jobs:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}
           repository-cache: true
-      - run: bazelisk run :lint
+      - run: bazelisk run //tools:lint
 
   gazelle:
     name: Gazelle
@@ -39,9 +39,9 @@ jobs:
           repository-cache: true
       - name: Check Gazelle files are up to date
         run: |
-          bazelisk run :gazelle
+          bazelisk run //tools:gazelle
           if ! git diff --exit-code; then
-            echo "ERROR: Gazelle files are out of date. Please run 'bazelisk run :gazelle' and commit the changes."
+            echo "ERROR: Gazelle files are out of date. Please run 'bazelisk run //tools:gazelle' and commit the changes."
             exit 1
           fi
 
@@ -64,7 +64,7 @@ jobs:
           disk-cache: ${{ github.workflow }}
           repository-cache: true
 
-      - run: bazelisk test //vulkan/tests/... //tools:all
+      - run: bazelisk test --build_tests_only //vulkan/tests/... //tools:all
         env:
           USE_BAZEL_VERSION: ${{ matrix.bazel }}
 
