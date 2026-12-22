@@ -14,7 +14,6 @@ vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
 vulkan_sdk.toolchain(
     name = "vk_sdk",
     macos_components = [
-        "com.lunarg.vulkan.moltenvk",
         "com.lunarg.vulkan.volk",
     ],
     version = "latest",
