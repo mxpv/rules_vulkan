@@ -6,7 +6,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//vulkan:providers.bzl", "ShaderInfo")
 load("//vulkan/private:common.bzl", "resolve_includes")
 
-# Normalize stage names
+# Short GLSL stage names for HLSL target profiles. Library targets have none, as they can contain several stages.
 # See https://github.com/KhronosGroup/SPIRV-Cross/blob/d8e3e2b141b8c8a167b2e3984736a6baacff316c/main.cpp#L1151
 _STAGES = {
     "vs": "vert",
@@ -103,7 +103,7 @@ def _hlsl_shader_impl(ctx):
             reflection = reflection_file,
             hash = hash_file,
             depfile = None,
-            stage = _STAGES.get(ctx.attr.target[:2], "unknown"),
+            stage = _STAGES.get(ctx.attr.target[:2]),
             defines = ctx.attr.defines,
             target = ctx.attr.target,
         ),

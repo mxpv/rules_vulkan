@@ -1,5 +1,39 @@
 """Common utilities for shader rules."""
 
+# Long stage names accepted by glslc and Slang.
+_STAGES = {
+    "vertex": "vert",
+    "tesscontrol": "tesc",
+    "hull": "tesc",
+    "tesseval": "tese",
+    "domain": "tese",
+    "geometry": "geom",
+    "fragment": "frag",
+    "pixel": "frag",
+    "compute": "comp",
+    "amplification": "task",
+    "raygen": "rgen",
+    "raygeneration": "rgen",
+    "intersect": "rint",
+    "intersection": "rint",
+    "anyhit": "rahit",
+    "closest": "rchit",
+    "closesthit": "rchit",
+    "miss": "rmiss",
+    "callable": "rcall",
+}
+
+def normalize_stage(stage):
+    """Converts a compiler's stage name to the short GLSL name used in `ShaderInfo.stage`.
+
+    Args:
+        stage: Stage name, or None or an empty string if the stage is not known.
+
+    Returns:
+        The short GLSL name, the original name if it is not recognized, or None if the stage is not known.
+    """
+    return _STAGES.get(stage, stage) or None
+
 def resolve_includes(ctx):
     """Resolves include search paths from hdrs and includes attributes.
 
