@@ -36,9 +36,9 @@ HLSL, and Slang shaders, plus spirv-cross transpilation.
 **Vulkan SDK Management**: The `vulkan_sdk` module extension handles automatic SDK download and installation. It
 creates two repositories per SDK. An internal one (`vulkan/private/sdk.bzl`) holds the files, which Bazel can share
 between Linux workspaces. The public one links to it and generates targets and absolute paths. Available SDK versions
-are maintained in `vulkan/private/versions.json` (updated via `tools/update_versions.py`). The JSON file maps known
-Vulkan SDK versions available on the LunarG website to their download URLs and checksums. The module extension reads
-this file directly using `ctx.read()`.
+are maintained in `versions.json` (updated via `tools/update_versions.py`). The JSON file maps known Vulkan SDK
+versions available on the LunarG website to their download URLs and checksums. The module extension reads this file
+directly using `ctx.read()`.
 
 **Shader Compilation Rules**:
 - `glsl_shader` - Compiles GLSL shaders using glslc

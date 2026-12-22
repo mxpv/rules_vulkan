@@ -23,8 +23,8 @@ Please ensure the following checks pass:
 
 ## Updating Vulkan SDK versions
 
-Run `bazelisk run //tools:update_versions` to refresh
-`vulkan/private/versions.json` from LunarG. Bazel selects the Python toolchain.
+Run `bazelisk run //tools:update_versions` to refresh `versions.json` from LunarG.
+Bazel selects the Python toolchain.
 The updater checks each platform's catalog, so it picks up packages added
 after a release. It reuses cached checksums and skips unchanged writes.
 

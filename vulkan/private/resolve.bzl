@@ -58,7 +58,7 @@ def find_exact(ctx, version, platform):
         A tuple of the download dictionary and an error, one of which is None.
         Note: LunarG may release patch releases for certain platforms, so some platform entries might be missing.
     """
-    versions = json.decode(ctx.read(Label("//vulkan/private:versions.json")))
+    versions = json.decode(ctx.read(Label("//:versions.json")))
 
     # Metadata keys (e.g., "_latest_version") start with "_" and never match an SDK version.
     platforms = versions.get(version, None) if not version.startswith("_") else None

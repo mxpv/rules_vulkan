@@ -25,7 +25,7 @@ into your builds. It streamlines downloading, installing, and using Vulkan SDKs 
 
 ## Features
 - Fully automated SDK installation.
-- Maintains a list of [currently available](./vulkan/private/versions.json) SDK versions on `LunarG` with automated [nightly updates](https://github.com/mxpv/rules_vulkan/actions/workflows/update.yml).
+- Maintains a list of [currently available](./versions.json) SDK versions on `LunarG` with automated [nightly updates](https://github.com/mxpv/rules_vulkan/actions/workflows/update.yml).
 - Toolchains and rules for [`GLSL`](https://mxpv.github.io/rules_vulkan/#glsl_shader), [`HLSL`](https://mxpv.github.io/rules_vulkan/#hlsl_shader), and [`Slang`](https://mxpv.github.io/rules_vulkan/#slang_shader).
 - The [Slang C++ API](./e2e/smoke/slang_test.cc) is available through `@vk_sdk//:slang` with `#include <slang/slang.h>`.
 - Supports optional SDK components such as [Volk](https://github.com/zeux/volk) and [VMA](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator).
