@@ -6,8 +6,23 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//vulkan:providers.bzl", "ShaderInfo")
 load("//vulkan/private:common.bzl", "resolve_includes")
 
-def slang_extension(target, opts):
-    """Returns the default output extension for the `target` attribute and slangc options."""
+def slang_extension(target, profile, opts):
+    """Returns the default extension of the compiled output.
+
+    Args:
+        target: The `target` attribute.
+        profile: The `profile` attribute.
+        opts: Additional slangc options.
+
+    Returns:
+        The file extension, including the leading dot.
+    """
+
+    # slangc writes compiled code instead of an IR module when a target is set or inferred from the profile.
+    compiled = target or profile or "-target" in opts or "-profile" in opts
+    if "-emit-ir" in opts and not compiled:
+        return ".slang-module"
+
     args = ["-target", target] + opts
     spirv = ("-target", "spirv") in zip(args, args[1:])
     return ".spv" if spirv else ".out"
@@ -16,7 +31,7 @@ def _slang_shader_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
 
     extra_opts = ctx.attr._extra_opts[BuildSettingInfo].value
-    ext = slang_extension(ctx.attr.target, ctx.attr.opts + extra_opts)
+    ext = slang_extension(ctx.attr.target, ctx.attr.profile, ctx.attr.opts + extra_opts)
     compiled_file = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + ext)
     all_files = [compiled_file]
 
@@ -114,7 +129,8 @@ slang_shader = rule(
         ),
         "out": attr.string(
             doc = """Specify a path where generated output should be written (-o <path>).
-            Defaults to `<name>.spv` for the `spirv` target or `<name>.out` for other targets.""",
+            Defaults to `<name>.spv` for the `spirv` target, `<name>.slang-module` for a Slang IR module (`-emit-ir`
+            without a target or profile), or `<name>.out` otherwise.""",
         ),
         "reflect": attr.string(
             doc = "Emit reflection data in JSON format to a file",
@@ -170,8 +186,9 @@ slang_shader = rule(
         ),
         "target": attr.string(
             doc = """Format in which code should be generated (hlsl, dxil, dxil-asm, glsl, spirv, metal, metallib, etc).
-            This field is optional when compiling to a Slang IR module with `-emit-ir`. When omitted, the `target`
-            field in `ShaderInfo` will be `None`.""",
+            Omit both this field and `profile` when compiling to a Slang IR module with `-emit-ir`, otherwise slangc
+            writes compiled code instead of a module. When omitted, the `target` field in `ShaderInfo` will be
+            `None`.""",
         ),
         "lang": attr.string(
             doc = "Set source language for the shader (slang, hlsl, glsl, cpp, etc)",
