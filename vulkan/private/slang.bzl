@@ -7,6 +7,11 @@ load("//vulkan:providers.bzl", "ShaderInfo")
 load("//vulkan/private:common.bzl", "resolve_includes")
 load("//vulkan/private:stage.bzl", "normalize_stage")
 
+def _targets_spirv(target, opts):
+    """Returns whether the `target` attribute or slangc options select SPIR-V."""
+    args = ["-target", target] + opts
+    return ("-target", "spirv") in zip(args, args[1:])
+
 def slang_extension(target, profile, opts):
     """Returns the default extension of the compiled output.
 
@@ -24,9 +29,15 @@ def slang_extension(target, profile, opts):
     if "-emit-ir" in opts and not compiled:
         return ".slang-module"
 
-    args = ["-target", target] + opts
-    spirv = ("-target", "spirv") in zip(args, args[1:])
-    return ".spv" if spirv else ".out"
+    return ".spv" if _targets_spirv(target, opts) else ".out"
+
+def slang_entry(entry, target, opts):
+    """Returns the name of `entry` in the output for the `target` attribute and slangc options."""
+
+    # Slang normally renames a single SPIR-V entry point to "main".
+    if entry and _targets_spirv(target, opts) and "-fvk-use-entrypoint-name" not in opts:
+        return "main"
+    return entry
 
 def _slang_shader_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
@@ -89,11 +100,6 @@ def _slang_shader_impl(ctx):
         mnemonic = "SlangCompile",
     )
 
-    # Slang normally renames a single SPIR-V entry point to "main".
-    entry = ctx.attr.entry
-    if ctx.attr.target == "spirv" and entry and "-fvk-use-entrypoint-name" not in ctx.attr.opts + extra_opts:
-        entry = "main"
-
     return [
         DefaultInfo(
             files = depset([compiled_file]),
@@ -103,7 +109,7 @@ def _slang_shader_impl(ctx):
         ),
         ShaderInfo(
             binary = compiled_file,
-            entry = entry,
+            entry = slang_entry(ctx.attr.entry, ctx.attr.target, ctx.attr.opts + extra_opts),
             assembly = None,
             reflection = reflection_file,
             hash = None,
