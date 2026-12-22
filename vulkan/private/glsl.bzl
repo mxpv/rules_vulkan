@@ -50,6 +50,12 @@ def _glsl_shader_impl(ctx):
 
     args = ctx.actions.args()
 
+    # Compilers search include directories in order, so the target's own come first.
+    args.add_all(resolve_includes(ctx), before_each = "-I")
+
+    # For most other options the last one wins, so global options come before those of the target.
+    args.add_all(extra_opts)
+
     args.add_all([
         "-o",
         compiled_file,
@@ -57,7 +63,6 @@ def _glsl_shader_impl(ctx):
     ])
 
     args.add_all(ctx.attr.defines, format_each = "-D%s")
-    args.add_all(resolve_includes(ctx), before_each = "-I")
 
     if ctx.attr.std:
         args.add(ctx.attr.std, format = "-std=%s")
@@ -70,9 +75,6 @@ def _glsl_shader_impl(ctx):
 
     # Append user-defined extra arguments
     args.add_all(ctx.attr.opts)
-
-    # Append build settings options.
-    args.add_all(extra_opts)
 
     # Specify shader inputs.
     args.add(src.path)
@@ -192,8 +194,8 @@ glsl_shader = rule(
         "opts": attr.string_list(
             doc = """Additional arguments to pass to the compiler.
 
-            Flags from `//vulkan/settings:glslc_opts` are appended after these, so the global build setting takes
-            precedence on conflicting flags.
+            These options and the target's attributes take precedence over the global `//vulkan/settings:glslc_opts`
+            build setting, unless the compiler rejects or combines the conflicting options.
             """,
         ),
         "_extra_opts": attr.label(

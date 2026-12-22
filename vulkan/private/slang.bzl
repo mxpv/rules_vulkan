@@ -48,6 +48,15 @@ def _slang_shader_impl(ctx):
     all_files = [compiled_file]
 
     args = ctx.actions.args()
+
+    # slangc uses the first definition of a macro and the first matching include directory, so the target's own come
+    # first.
+    args.add_all(ctx.attr.defines, before_each = "-D")
+    args.add_all(resolve_includes(ctx), before_each = "-I")
+
+    # For most other options the last one wins, so global options come before those of the target.
+    args.add_all(extra_opts)
+
     if ctx.attr.profile:
         args.add("-profile", ctx.attr.profile)
     if ctx.attr.target:
@@ -64,9 +73,6 @@ def _slang_shader_impl(ctx):
     if ctx.attr.lang:
         args.add("-lang", ctx.attr.lang)
 
-    args.add_all(ctx.attr.defines, before_each = "-D")
-    args.add_all(resolve_includes(ctx), before_each = "-I")
-
     # Emit reflection data to a file
     reflection_file = None
     if ctx.attr.reflect:
@@ -82,9 +88,6 @@ def _slang_shader_impl(ctx):
 
     # Append user-defined extra arguments
     args.add_all(ctx.attr.opts)
-
-    # Append build settings options.
-    args.add_all(extra_opts)
 
     # Input shader source file
     args.add_all(ctx.files.srcs)
@@ -203,8 +206,11 @@ slang_shader = rule(
         "opts": attr.string_list(
             doc = """Additional arguments to pass to the compiler.
 
-            Flags from `//vulkan/settings:slangc_opts` are appended after these, so the global build setting takes
-            precedence on conflicting flags.
+            These options and the target's attributes take precedence over the global `//vulkan/settings:slangc_opts`
+            build setting, unless the compiler rejects or combines the conflicting options.
+
+            Set macros and the output format with `defines` and `target`. slangc uses the first `-D` for a macro, and
+            generates code for every `-target`.
             """,
         ),
         "_extra_opts": attr.label(

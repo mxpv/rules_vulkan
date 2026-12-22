@@ -20,6 +20,12 @@ def _hlsl_shader_impl(ctx):
 
     args = ctx.actions.args()
 
+    # Compilers search include directories in order, so the target's own come first.
+    args.add_all(resolve_includes(ctx), before_each = "-I")
+
+    # For most other options the last one wins, so global options come before those of the target.
+    args.add_all(extra_opts)
+
     # Target + shader output path (required).
     args.add_all(["-T", ctx.attr.target, "-Fo", compiled_file])
 
@@ -29,7 +35,6 @@ def _hlsl_shader_impl(ctx):
 
     # Append macro defines
     args.add_all(ctx.attr.defines, before_each = "-D")
-    args.add_all(resolve_includes(ctx), before_each = "-I")
 
     # Specify root signature from #define
     if ctx.attr.def_root_sig:
@@ -58,9 +63,6 @@ def _hlsl_shader_impl(ctx):
 
     # Append user-defined extra arguments
     args.add_all(ctx.attr.opts)
-
-    # Append build settings options.
-    args.add_all(extra_opts)
 
     # Specify input shader source file
     src = ctx.file.src
@@ -172,8 +174,8 @@ hlsl_shader = rule(
             Pass `-spirv` here or globally via `//vulkan/settings:dxc_opts` to emit SPIR-V.
             The `out` filename does not change the output format.
 
-            Flags from `//vulkan/settings:dxc_opts` are appended after these, so the global build setting takes
-            precedence on conflicting flags.
+            These options and the target's attributes take precedence over the global `//vulkan/settings:dxc_opts`
+            build setting, unless the compiler rejects or combines the conflicting options.
             """,
         ),
         "asm": attr.string(

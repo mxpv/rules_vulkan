@@ -118,6 +118,26 @@ slang_shader(
 )
 ```
 
+To pass the same options to every shader, use the global build settings in `.bazelrc`. Each flag adds one option:
+
+```
+build --flag_alias=dxc=@rules_vulkan//vulkan/settings:dxc_opts
+build --flag_alias=glslc=@rules_vulkan//vulkan/settings:glslc_opts
+build --flag_alias=slangc=@rules_vulkan//vulkan/settings:slangc_opts
+
+build --dxc=-HV --dxc=2021
+build --glslc=-g
+build --slangc=-g
+build:debug --dxc=-Od
+```
+
+Use these settings with care, because they apply to every shader in the build, including those from other modules:
+
+- Set only options that suit all shaders, such as debug information or strictness. Keep entry points, stages, target
+  profiles and output formats, such as `-spirv`, on the targets.
+- Attributes and `opts` of a target take precedence, but some options cannot be overridden. For example, `dxc` rejects
+  `-Zpr` if `-Zpc` is set globally.
+
 ### Linking the SDK into applications
 
 The SDK repository also provides C/C++ libraries. Depend on `:vulkan` to link the Vulkan loader. List compiled shaders
