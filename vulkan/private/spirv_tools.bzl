@@ -64,21 +64,36 @@ spirv_opt = rule(
     toolchains = ["//vulkan:toolchain_type"],
 )
 
-def _spirv_val_test_impl(ctx):
-    sdk = ctx.toolchains["//vulkan:toolchain_type"].info
-    if not sdk.spirv_val:
-        fail("spirv_val_test requires spirv-val in the Vulkan SDK toolchain")
+def spirv_modules(srcs):
+    """Collect the distinct files that `spirv_val_test` validates.
 
+    Args:
+        srcs: Targets from the `srcs` attribute.
+
+    Returns:
+        List of files.
+    """
     binaries = []
-    for src in ctx.attr.srcs:
+    for src in srcs:
         if ShaderGroupInfo in src:
             binaries.extend([info.binary for info in src[ShaderGroupInfo].list])
+
+            # Files added to a group directly have no ShaderInfo. The group also holds headers, assembly and other
+            # secondary outputs, so only the extension identifies SPIR-V.
+            binaries.extend([f for f in src[DefaultInfo].files.to_list() if f.extension == "spv"])
         elif ShaderInfo in src:
             binaries.append(src[ShaderInfo].binary)
         else:
             binaries.extend(src[DefaultInfo].files.to_list())
 
-    binaries = depset(binaries).to_list()
+    return depset(binaries).to_list()
+
+def _spirv_val_test_impl(ctx):
+    sdk = ctx.toolchains["//vulkan:toolchain_type"].info
+    if not sdk.spirv_val:
+        fail("spirv_val_test requires spirv-val in the Vulkan SDK toolchain")
+
+    binaries = spirv_modules(ctx.attr.srcs)
     if not binaries:
         fail("spirv_val_test requires at least one SPIR-V module")
 
@@ -145,12 +160,15 @@ spirv_val_test = rule(
     test = True,
     doc = """Validate each distinct SPIR-V module with spirv-val at test time.
 
-    Shader groups contribute only their binaries. The test reports every
-    invalid module and fails if any validation fails.
+    Shader groups contribute the binaries of their shaders and every `.spv` file.
+    Other files in a group, such as headers and reflection data, are skipped. List
+    a SPIR-V file with another extension directly in `srcs` to validate it.
+
+    The test reports every invalid module and fails if any validation fails.
     """,
     attrs = {
         "srcs": attr.label_list(
-            doc = "SPIR-V files, shader targets or groups containing only SPIR-V shaders.",
+            doc = "SPIR-V files, shader targets or groups whose shaders all compile to SPIR-V.",
             allow_files = True,
             mandatory = True,
             allow_empty = False,
