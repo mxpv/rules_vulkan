@@ -19,10 +19,10 @@ Requires Bazel 8 or later with Bzlmod. Add to your \`MODULE.bazel\` file:
 bazel_dep(name = "rules_vulkan", version = "${TAG:1}")
 
 vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
-vulkan_sdk.toolchain(version = "1.4.313")
-use_repo(vulkan_sdk, "vulkan_sdk_1.4.313")
+vulkan_sdk.toolchain(name = "vk_sdk", version = "1.4.370")
+use_repo(vulkan_sdk, "vk_sdk")
 
-register_toolchains("@vulkan_sdk_1.4.313//:all")
+register_toolchains("@vk_sdk//:all")
 \`\`\`
 
 See the [README](https://github.com/mxpv/rules_vulkan/blob/${TAG}/README.md) for usage.
