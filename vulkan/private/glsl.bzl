@@ -149,6 +149,9 @@ glsl_shader = rule(
             Each unique directory containing a header file automatically generates a `-I` flag, so the compiler can
             find headers included by filename (e.g. `#include "common.h"`). These files are also added as action
             inputs so that Bazel tracks them as dependencies and triggers rebuilds when they change.
+
+            List every file the shader includes, directly or indirectly. On Windows, a build can succeed with a
+            file missing from this list, but the shader won't be rebuilt when that file changes.
             """,
         ),
         "defines": attr.string_list(
