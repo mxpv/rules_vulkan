@@ -16,17 +16,26 @@ def _output_name_test_impl(ctx):
     ]:
         asserts.equals(env, expected, glsl_extension(opts), "glslc {}".format(opts))
 
-    for target, opts, expected in [
-        ("spirv", [], ".spv"),
-        ("spirv", ["-O2"], ".spv"),
-        ("", ["-O2", "-target", "spirv"], ".spv"),
-        ("spirv-asm", [], ".out"),
-        ("glsl", ["-capability", "spirv"], ".out"),
-        ("", ["-target", "metal"], ".out"),
+    for target, profile, opts, expected in [
+        ("spirv", "", [], ".spv"),
+        ("spirv", "", ["-O2"], ".spv"),
+        ("", "", ["-O2", "-target", "spirv"], ".spv"),
+        ("spirv-asm", "", [], ".out"),
+        ("glsl", "", ["-capability", "spirv"], ".out"),
+        ("", "", ["-target", "metal"], ".out"),
         # slangc infers a missing target from the output extension.
-        ("", [], ".out"),
+        ("", "", [], ".out"),
+        ("", "", ["-emit-ir"], ".slang-module"),
+        ("", "", ["-O2", "-emit-ir"], ".slang-module"),
+        # A target or a profile makes slangc write compiled code, even with -emit-ir.
+        ("spirv", "", ["-emit-ir"], ".spv"),
+        ("metal", "", ["-emit-ir"], ".out"),
+        ("", "", ["-emit-ir", "-target", "spirv"], ".spv"),
+        ("", "", ["-target", "hlsl", "-emit-ir"], ".out"),
+        ("", "glsl_450", ["-emit-ir"], ".out"),
+        ("", "", ["-emit-ir", "-profile", "glsl_450"], ".out"),
     ]:
-        asserts.equals(env, expected, slang_extension(target, opts), "slangc {} {}".format(target, opts))
+        asserts.equals(env, expected, slang_extension(target, profile, opts), "slangc {} {} {}".format(target, profile, opts))
 
     return unittest.end(env)
 
