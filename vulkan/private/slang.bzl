@@ -6,11 +6,18 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//vulkan:providers.bzl", "ShaderInfo")
 load("//vulkan/private:common.bzl", "resolve_includes")
 
+def slang_extension(target, opts):
+    """Returns the default output extension for the `target` attribute and slangc options."""
+    args = ["-target", target] + opts
+    spirv = ("-target", "spirv") in zip(args, args[1:])
+    return ".spv" if spirv else ".out"
+
 def _slang_shader_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
 
-    name = ctx.attr.out if ctx.attr.out else ctx.label.name + ".out"
-    compiled_file = ctx.actions.declare_file(name)
+    extra_opts = ctx.attr._extra_opts[BuildSettingInfo].value
+    ext = slang_extension(ctx.attr.target, ctx.attr.opts + extra_opts)
+    compiled_file = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + ext)
     all_files = [compiled_file]
 
     args = ctx.actions.args()
@@ -50,7 +57,6 @@ def _slang_shader_impl(ctx):
     args.add_all(ctx.attr.opts)
 
     # Append build settings options.
-    extra_opts = ctx.attr._extra_opts[BuildSettingInfo].value
     args.add_all(extra_opts)
 
     # Input shader source file
@@ -107,7 +113,8 @@ slang_shader = rule(
             doc = "Slang input shader files",
         ),
         "out": attr.string(
-            doc = "Specify a path where generated output should be written (-o <path>)",
+            doc = """Specify a path where generated output should be written (-o <path>).
+            Defaults to `<name>.spv` for the `spirv` target or `<name>.out` for other targets.""",
         ),
         "reflect": attr.string(
             doc = "Emit reflection data in JSON format to a file",
