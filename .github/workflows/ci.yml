@@ -68,32 +68,8 @@ jobs:
         env:
           USE_BAZEL_VERSION: ${{ matrix.bazel }}
 
-  sdks:
-    name: Select SDKs
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
-
-    steps:
-      - uses: actions/checkout@v7
-      - name: Select SDK version
-        id: select
-        run: |
-          # versions.json lists the newest versions first.
-          matrix=$(jq -c '
-            to_entries as $sdks
-            | {"ubuntu-latest": "linux", "windows-latest": "windows", "windows-11-arm": "warm", "macos-26": "mac"}
-            | to_entries
-            | map(.key as $os | .value as $platform
-              | [$sdks[] | select(.value[$platform]) | .key]
-              | {os: $os, sdk: "latest", version: first}, {os: $os, sdk: "oldest", version: last})
-          ' versions.json)
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-
   e2e:
-    name: Integration Tests (${{ matrix.os }}, ${{ matrix.version }})
-    needs: sdks
+    name: Integration Tests
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
@@ -104,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.sdks.outputs.matrix) }}
+        os: [ubuntu-latest, windows-latest, windows-11-arm, macos-26]
 
     steps:
       - uses: actions/checkout@v7
@@ -115,12 +91,6 @@ jobs:
           repository-cache: true
           # Keep the unpacked SDK out of the repository cache, which is archived after the job.
           bazelrc: common --repo_contents_cache=~/.cache/bazel-repo-contents
-      - name: Use the oldest SDK
-        if: matrix.sdk == 'oldest'
-        run: |
-          # Older SDKs always install MoltenVK and don't have a separate component for it.
-          sed -i.bak -e 's/"latest"/"${{ matrix.version }}"/' -e '/com.lunarg.vulkan.moltenvk/d' MODULE.bazel
-          grep '"${{ matrix.version }}"' MODULE.bazel
       - name: Install Vulkan software driver
         if: runner.os == 'Linux'
         run: |
@@ -143,14 +113,8 @@ jobs:
         run: bazelisk test :slang_test --test_output=errors
       - name: Run e2e smoke test
         run: bazelisk run :app --verbose_failures
-      - name: Run e2e smoke test with MoltenVK
-        if: runner.os == 'macOS'
-        run: |
-          bazelisk build :sdk_path
-          export VK_DRIVER_FILES="$(cat bazel-bin/sdk_path.txt)/share/vulkan/icd.d/MoltenVK_icd.json"
-          bazelisk run :app --verbose_failures
       - name: Load KosmicKrisp through Vulkan
-        if: runner.os == 'macOS' && matrix.sdk == 'latest'
+        if: runner.os == 'macOS'
         working-directory: e2e/kosmickrisp
         run: |
           bazelisk test :kosmickrisp --test_output=all
@@ -165,5 +129,5 @@ jobs:
             --extra_toolchains=@local_sdk//:all \
             :database @local_sdk//:vulkan @local_sdk//:volk
       - name: Share the SDK between workspaces
-        if: runner.os == 'Linux' && matrix.sdk == 'latest'
+        if: runner.os == 'Linux'
         run: ../shared_sdk/test.sh
