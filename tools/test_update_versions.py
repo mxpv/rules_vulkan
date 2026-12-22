@@ -27,7 +27,6 @@ class UpdateTest(unittest.TestCase):
         self.arm = {**self.sdk, "runtime_url": "arm.zip", "runtime_sha": "c" * 64}
         self.cache = {
             self.base: {"linux": self.sdk, "mac": self.sdk, "windows": self.windows, "warm": self.arm},
-            "_latest_version": self.base,
         }
         self.path.write_text(json.dumps(self.cache))
         self.enterContext(patch.object(updater, "VERSIONS_JSON_PATH", self.path))
@@ -59,8 +58,7 @@ class UpdateTest(unittest.TestCase):
         ]
         updater.main()
         result = json.loads(self.path.read_text())
-        self.assertEqual(list(result), [self.version, self.base, "_latest_version"])
-        self.assertEqual(result["_latest_version"], self.version)
+        self.assertEqual(list(result), [self.version, self.base])
         self.assertEqual(set(result[self.version]), {"linux", "mac"})
         self.assertEqual(result[self.version]["linux"], self.sdk)
         self.assertTrue(result[self.version]["mac"]["url"].endswith("/mac/mac.zip"))

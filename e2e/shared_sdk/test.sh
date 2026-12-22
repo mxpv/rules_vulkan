@@ -28,7 +28,7 @@ bazel_dep(name = "rules_vulkan")
 local_path_override(module_name = "rules_vulkan", path = "$RULES_VULKAN")
 
 vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
-vulkan_sdk.toolchain(name = "$name", version = "1.4.313")
+vulkan_sdk.toolchain(name = "$name", version = "latest")
 use_repo(vulkan_sdk, "$name")
 EOF
 

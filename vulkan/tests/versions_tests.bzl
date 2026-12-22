@@ -43,20 +43,29 @@ _platform_test = unittest.make(_platform_test_impl)
 def _resolve_download_test_impl(ctx):
     env = unittest.begin(ctx)
     urls = {"url": "sdk.exe", "sha": "1", "runtime_url": "runtime.zip", "runtime_sha": "2"}
-    catalog = {"1.4.313.0": {"warm": urls, "windows": dict(urls, sha = "")}}
+    catalog = {
+        "1.4.357.1": {"linux": urls},
+        "1.4.313.0": {"warm": urls, "windows": dict(urls, sha = "")},
+        "1.4.99.0": {"warm": urls},
+    }
 
-    def resolve(arch, version, skip_runtime = False):
+    def resolve(arch, version, skip_runtime = False, mirrors = {}):
         repo = struct(os = _windows(arch), read = lambda _: json.encode(catalog))
         return resolve_download(repo, struct(
             version = version,
             windows_components = ["volk"],
             windows_skip_runtime = skip_runtime,
-            **{host: {} for host in PLATFORMS},
+            **{host: mirrors.get(host, {}) for host in PLATFORMS},
         ))
 
     expected = {"components": ["volk"], "error": "", "host": "windows_arm64", "version": "1.4.313.0"}
     asserts.equals(env, dict(expected, **urls), resolve("ARM64", "1.4.313"))
     asserts.equals(env, dict(expected, url = "sdk.exe", sha = "1"), resolve("ARM64", "1.4.313.0", skip_runtime = True))
+
+    # The latest version for this platform, which is older than the latest one in the catalog.
+    asserts.equals(env, resolve("ARM64", "1.4.313.0"), resolve("ARM64", "latest"))
+    mirrored = resolve("ARM64", "latest", mirrors = {"windows_arm64": urls})
+    asserts.true(env, mirrored["error"].startswith("Custom SDK downloads require an exact version"))
 
     # Errors are returned, so that an unused SDK doesn't break the extension.
     asserts.equals(env, "Unsupported Vulkan SDK version: 1.4.313 .0", resolve("ARM64", "1.4.313 ")["error"])

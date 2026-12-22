@@ -382,6 +382,5 @@
       "runtime_url": "https://sdk.lunarg.com/sdk/download/1.4.304.0/warm/VulkanRT-ARM64-1.4.304.0-Components.zip",
       "runtime_sha": "a3cb9e2f29cd32c6478fa40a05a4d94322c2f7d4b4eadada78c55b624c6d4cc2"
     }
-  },
-  "_latest_version": "1.4.370.0"
+  }
 }

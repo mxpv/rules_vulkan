@@ -65,8 +65,9 @@ cc_library(
     # buildifier: disable=constant-glob
     srcs = glob(
         [
-            # Linux
+            # Linux. Newer SDKs keep the loader in its own directory.
             "sdk/lib/libvulkan*.so*",
+            "sdk/lib/VulkanLoader/lib/libvulkan*.so*",
             # On macOS, libvulkan*.dylib would also link drivers such as libvulkan_kosmickrisp.dylib.
             "sdk/lib/libvulkan.dylib",
             "sdk/lib/libvulkan.*.dylib",
@@ -83,10 +84,17 @@ cc_library(
 # Slang compiler library
 #
 
+# In newer SDKs, slang.dll only forwards calls to slang-compiler.dll.
+# buildifier: disable=constant-glob
+_SLANG_DLL = "slang-compiler" if glob(
+    ["sdk/Lib/slang-compiler.lib"],
+    allow_empty = True,
+) else "slang"
+
 cc_import(
     name = "slang_dll",
-    interface_library = "sdk/Lib/slang.lib",
-    shared_library = "sdk/Bin/slang.dll",
+    interface_library = "sdk/Lib/{}.lib".format(_SLANG_DLL),
+    shared_library = "sdk/Bin/{}.dll".format(_SLANG_DLL),
     target_compatible_with = [
         "@platforms//os:windows",
     ],

@@ -145,7 +145,6 @@ def main():
             existing = cached.get(version, {}).get(platform, {})
             output[version][platform] = resolve_package(version, platform, existing, output)
 
-    output["_latest_version"] = versions[0]
     if output == cached:
         print(f"SDK versions are up to date. Latest version: {versions[0]}")
         return

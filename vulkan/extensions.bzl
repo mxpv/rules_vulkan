@@ -14,6 +14,10 @@ _TOOLCHAIN_ATTRS = {
 
             This expects a version in the format of `1.4.313.0` or `1.4.313`.
             When 3 components are provided, `.0` will be appended automatically to make it 4 components.
+
+            Use `latest` for the newest version in the bundled `versions.json` that is available for the current
+            platform. It may differ between platforms and changes only when you update `rules_vulkan`. Custom
+            downloads require an exact version.
             """,
     ),
     "windows_components": attr.string_list(
@@ -150,7 +154,7 @@ vulkan_sdk = module_extension(
     **Running Vulkan applications and tests**
 
     Pass `VULKAN_ENV` to `cc_binary` or `cc_test` to set `VULKAN_SDK` and `VK_ADD_LAYER_PATH` for local runs.
-    On Linux it also sets `LD_LIBRARY_PATH` to the SDK library directory.
+    On Linux it also sets `LD_LIBRARY_PATH` to the SDK library directories.
 
     ```bazel
     load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
