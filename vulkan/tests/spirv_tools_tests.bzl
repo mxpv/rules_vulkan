@@ -6,7 +6,7 @@ load("//vulkan:defs.bzl", "ShaderInfo", "shader_group")
 load("//vulkan/private:spirv_tools.bzl", "spirv_modules")
 
 def _shader_impl(ctx):
-    # GLSL shaders use the .out extension by default.
+    # Shader rules accept any output extension through `out`.
     binary = ctx.actions.declare_file(ctx.label.name + ".out")
     assembly = ctx.actions.declare_file(ctx.label.name + ".asm")
     ctx.actions.write(binary, "")

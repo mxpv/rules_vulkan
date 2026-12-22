@@ -28,6 +28,13 @@ def infer_glsl_stage(filename):
     _, dot, stage = filename.removesuffix(".glsl").rpartition(".")
     return stage if dot and stage in _STAGES else None
 
+# glslc options that write text instead of a SPIR-V binary.
+_TEXT_OPTS = ("-E", "-M", "-MM", "-S", "-mfmt=c", "-mfmt=num")
+
+def glsl_extension(opts):
+    """Returns the default output extension for the given glslc options."""
+    return ".out" if any([opt in _TEXT_OPTS for opt in opts]) else ".spv"
+
 def _glsl_shader_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
     src = ctx.file.src
@@ -35,7 +42,9 @@ def _glsl_shader_impl(ctx):
     if not stage:
         fail("Cannot infer the shader stage from '{}'. Set 'stage' explicitly.".format(src.basename))
 
-    compiled_file = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + ".out")
+    extra_opts = ctx.attr._extra_opts[BuildSettingInfo].value
+    ext = glsl_extension(ctx.attr.opts + extra_opts)
+    compiled_file = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + ext)
     all_files = [compiled_file]
 
     args = ctx.actions.args()
@@ -62,7 +71,6 @@ def _glsl_shader_impl(ctx):
     args.add_all(ctx.attr.opts)
 
     # Append build settings options.
-    extra_opts = ctx.attr._extra_opts[BuildSettingInfo].value
     args.add_all(extra_opts)
 
     # Specify shader inputs.
@@ -111,7 +119,8 @@ glsl_shader = rule(
             doc = "Input GLSL shader source to compile",
         ),
         "out": attr.string(
-            doc = "Output filename. Defaults to `<name>.out`.",
+            doc = """Output filename. Defaults to `<name>.spv`, or `<name>.out` when `opts` or the global
+            `//vulkan/settings:glslc_opts` build setting select a text format (e.g. `-S`).""",
         ),
         "stage": attr.string(
             doc = """Shader stage (e.g. `vertex` or `vert`). An explicit value overrides the filename.

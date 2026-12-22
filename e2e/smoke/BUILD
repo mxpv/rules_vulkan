@@ -81,7 +81,6 @@ spirv_cross(
 glsl_shader(
     name = "hello_glsl",
     src = "shader.glsl",
-    out = "hello_glsl.spv",
     hdrs = ["//common:common_headers"],
     stage = "comp",
     std = "450core",
