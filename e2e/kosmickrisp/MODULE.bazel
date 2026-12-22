@@ -11,6 +11,6 @@ local_path_override(
 vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
 vulkan_sdk.toolchain(
     name = "vk_sdk",
-    version = "1.4.370",
+    version = "latest",
 )
 use_repo(vulkan_sdk, "vk_sdk")

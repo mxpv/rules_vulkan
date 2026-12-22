@@ -14,18 +14,16 @@ vulkan_sdk = use_extension("@rules_vulkan//vulkan:extensions.bzl", "vulkan_sdk")
 vulkan_sdk.toolchain(
     name = "vk_sdk",
     macos_components = [
+        "com.lunarg.vulkan.moltenvk",
         "com.lunarg.vulkan.volk",
     ],
-    version = "1.4.313",
+    version = "latest",
     windows_components = [
         "com.lunarg.vulkan.volk",
         "com.lunarg.vulkan.debug",
     ],
 )
-vulkan_sdk.local(
-    name = "local_sdk",
-    version = "1.4.313",
-)
+vulkan_sdk.local(name = "local_sdk")
 use_repo(vulkan_sdk, "local_sdk", "vk_sdk")
 
 register_toolchains("@vk_sdk//:all")

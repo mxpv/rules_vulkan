@@ -102,8 +102,11 @@ def inspect_local_sdk(ctx, sdk):
     ]
     if windows:
         required.append("Lib/vulkan-1.lib")
-    else:
-        required.append("lib/libvulkan.dylib" if repo_utils.is_darwin(ctx) else "lib/libvulkan.so")
+    elif repo_utils.is_darwin(ctx):
+        required.append("lib/libvulkan.dylib")
+    elif not _installed(ctx, sdk, "lib/VulkanLoader/lib/libvulkan.so"):
+        # Older SDKs keep the loader next to other libraries.
+        required.append("lib/libvulkan.so")
 
     components = _optional_components(ctx, sdk, watch = True)
     return struct(
@@ -188,7 +191,8 @@ def vulkan_env(os, sdk_root, icds = {}):
         "VK_ADD_LAYER_PATH": sdk_root + ("/Bin" if os == "windows" else "/share/vulkan/explicit_layer.d"),
     }
     if os == "linux":
-        env["LD_LIBRARY_PATH"] = sdk_root + "/lib"
+        # Same directories as in LunarG's setup-env.sh. Older SDKs don't have the first one.
+        env["LD_LIBRARY_PATH"] = "{0}/lib/VulkanLoader/lib:{0}/lib".format(sdk_root)
     elif os == "macos" and icds:
         # The loader ignores this if VK_DRIVER_FILES is set, so users can still choose another driver.
         env["VK_ADD_DRIVER_FILES"] = icds.get("kosmickrisp") or icds["moltenvk"]

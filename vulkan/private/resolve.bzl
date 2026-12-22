@@ -45,6 +45,14 @@ def normalize_version(version):
 
     return version
 
+def _read_catalog(ctx):
+    return json.decode(ctx.read(Label("//:versions.json")))
+
+def _find_latest(ctx, platform):
+    """Returns the newest version for the platform. LunarG releases some versions only for some platforms."""
+    versions = [version for version, platforms in _read_catalog(ctx).items() if platform in platforms]
+    return max(versions, key = lambda version: [int(part) for part in version.split(".")]) if versions else None
+
 def find_exact(ctx, version, platform):
     """
     Find the download for the provided version and platform in versions.json.
@@ -58,10 +66,7 @@ def find_exact(ctx, version, platform):
         A tuple of the download dictionary and an error, one of which is None.
         Note: LunarG may release patch releases for certain platforms, so some platform entries might be missing.
     """
-    versions = json.decode(ctx.read(Label("//:versions.json")))
-
-    # Metadata keys (e.g., "_latest_version") start with "_" and never match an SDK version.
-    platforms = versions.get(version, None) if not version.startswith("_") else None
+    platforms = _read_catalog(ctx).get(version)
     if not platforms:
         return None, "Unsupported Vulkan SDK version: {}".format(version)
     if not platforms.get(platform):
@@ -85,6 +90,8 @@ def mirror_downloads(host, attrs):
     downloads = getattr(attrs, host, None)
     if not downloads:
         return None, "Missing custom SDK download for '{}'".format(host)
+    if attrs.version == "latest":
+        return None, "Custom SDK downloads require an exact version instead of 'latest'"
 
     return downloads, None
 
@@ -106,7 +113,10 @@ def resolve_download(ctx, attrs):
     if not error:
         urls, error = mirror_downloads(host, attrs)
     if not error and not urls:
-        urls, error = find_exact(ctx, version, PLATFORMS[host][0])
+        platform = PLATFORMS[host][0]
+        if version == "latest":
+            version = _find_latest(ctx, platform) or version
+        urls, error = find_exact(ctx, version, platform)
     urls = urls or {}
 
     required = ["url", "sha"]

@@ -59,6 +59,7 @@ def _mirror_test_impl(ctx):
     env = unittest.begin(ctx)
     platforms = ["linux_amd64", "darwin_amd64", "darwin_arm64", "windows_amd64", "windows_arm64"]
     mirrors = {host: {} for host in platforms}
+    mirrors["version"] = "1.4.313"
     asserts.equals(env, (None, None), mirror_downloads("linux_amd64", struct(**mirrors)))
 
     for host in platforms:
@@ -104,6 +105,12 @@ def _local_sdk_test_impl(ctx):
     asserts.false(env, linux.has_vma)
     asserts.true(env, "include/vulkan/vulkan_core.h" in watched)
     asserts.true(env, "include/vma/vk_mem_alloc.h" in watched)
+
+    # Newer Linux SDKs keep the loader in its own directory.
+    files.remove("lib/libvulkan.so")
+    asserts.equals(env, ["lib/libvulkan.so"], inspect("Linux").missing)
+    files.append("lib/VulkanLoader/lib/libvulkan.so")
+    asserts.equals(env, [], inspect("Linux").missing)
 
     files.extend(["include/vma/vk_mem_alloc.h", "include/volk/volk.h"])
     mac = inspect("Mac OS X")
@@ -163,7 +170,7 @@ def _vulkan_env_test_impl(ctx):
     asserts.equals(env, {
         "VULKAN_SDK": "/sdk",
         "VK_ADD_LAYER_PATH": "/sdk/share/vulkan/explicit_layer.d",
-        "LD_LIBRARY_PATH": "/sdk/lib",
+        "LD_LIBRARY_PATH": "/sdk/lib/VulkanLoader/lib:/sdk/lib",
     }, vulkan_env("linux", "/sdk"))
     asserts.equals(env, {
         "VULKAN_SDK": "/sdk",
