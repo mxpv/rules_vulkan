@@ -1,7 +1,5 @@
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 
-exports_files(["versions.json"])
-
 bzl_library(
     name = "bzl_lib",
     visibility = ["//visibility:public"],

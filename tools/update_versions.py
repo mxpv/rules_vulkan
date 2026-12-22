@@ -13,7 +13,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 WORKSPACE = Path(os.environ.get("BUILD_WORKSPACE_DIRECTORY", Path(__file__).resolve().parents[1]))
-VERSIONS_JSON_PATH = WORKSPACE / "vulkan/private/versions.json"
+VERSIONS_JSON_PATH = WORKSPACE / "versions.json"
 PLATFORMS = ["linux", "mac", "windows", "warm"]
 
 # https://vulkan.lunarg.com/content/view/latest-sdk-version-api

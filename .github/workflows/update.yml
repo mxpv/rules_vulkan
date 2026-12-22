@@ -29,7 +29,7 @@ jobs:
       - name: Check for changes
         id: changes
         run: |
-          if git diff --quiet vulkan/private/versions.json; then
+          if git diff --quiet versions.json; then
             echo "has_changes=false" >> $GITHUB_OUTPUT
             echo "No changes detected in versions.json"
           else
@@ -41,7 +41,7 @@ jobs:
         if: steps.changes.outputs.has_changes == 'true'
         run: |
           # Get diff for PR body and branch name
-          DIFF=$(git diff vulkan/private/versions.json)
+          DIFF=$(git diff versions.json)
           HASH=$(echo "$DIFF" | sha256sum | cut -c1-8)
           BRANCH_NAME="update-vulkan-${HASH}"
 
@@ -55,7 +55,7 @@ jobs:
           git config --local user.name "github-actions[bot]"
 
           git checkout -b "$BRANCH_NAME"
-          git add vulkan/private/versions.json
+          git add versions.json
           git commit -m "Update Vulkan SDK versions"
           git push origin "$BRANCH_NAME"
 
