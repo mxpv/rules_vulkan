@@ -3,7 +3,7 @@ spirv-cross wrapper
 """
 
 load("//vulkan:providers.bzl", "ShaderInfo")
-load("//vulkan/private:common.bzl", "normalize_stage")
+load("//vulkan/private:stage.bzl", "normalize_stage")
 
 def _spirv_cross_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info

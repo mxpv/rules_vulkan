@@ -25,6 +25,7 @@ bzl_library(
     visibility = ["//vulkan:__subpackages__"],
     deps = [
         ":common",
+        ":stage",
         "//vulkan:providers",
         "@bazel_skylib//rules:common_settings",
     ],
@@ -36,6 +37,7 @@ bzl_library(
     visibility = ["//vulkan:__subpackages__"],
     deps = [
         ":common",
+        ":stage",
         "//vulkan:providers",
         "@bazel_skylib//rules:common_settings",
     ],
@@ -58,6 +60,7 @@ bzl_library(
     visibility = ["//vulkan:__subpackages__"],
     deps = [
         ":common",
+        ":stage",
         "//vulkan:providers",
         "@bazel_skylib//rules:common_settings",
     ],
@@ -67,7 +70,10 @@ bzl_library(
     name = "spirv_cross",
     srcs = ["spirv_cross.bzl"],
     visibility = ["//vulkan:__subpackages__"],
-    deps = ["//vulkan:providers"],
+    deps = [
+        ":stage",
+        "//vulkan:providers",
+    ],
 )
 
 bzl_library(
@@ -100,5 +106,11 @@ bzl_library(
 bzl_library(
     name = "sdk",
     srcs = ["sdk.bzl"],
+    visibility = ["//vulkan:__subpackages__"],
+)
+
+bzl_library(
+    name = "stage",
+    srcs = ["stage.bzl"],
     visibility = ["//vulkan:__subpackages__"],
 )

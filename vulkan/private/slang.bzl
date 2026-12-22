@@ -4,7 +4,8 @@ A rule to compile Slang shaders.
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//vulkan:providers.bzl", "ShaderInfo")
-load("//vulkan/private:common.bzl", "normalize_stage", "resolve_includes")
+load("//vulkan/private:common.bzl", "resolve_includes")
+load("//vulkan/private:stage.bzl", "normalize_stage")
 
 def _slang_shader_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
