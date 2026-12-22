@@ -10,6 +10,11 @@ on:
   schedule:
     - cron: '0 6 * * 1'  # Run every Monday at 6:00 AM UTC
 
+# Cancel outdated runs of the same pull request. Other runs get a unique group and always complete.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   buildifier:
     name: Buildifier
