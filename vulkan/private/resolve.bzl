@@ -2,7 +2,7 @@
 Resolves SDK versions and mirrors to downloads for the current host.
 """
 
-load("@aspect_bazel_lib//lib:repo_utils.bzl", "repo_utils")
+load("@bazel_lib//lib:repo_utils.bzl", "repo_utils")
 
 # LunarG's Linux archive contains only x86_64 binaries.
 PLATFORMS = {

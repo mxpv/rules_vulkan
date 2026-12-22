@@ -2,7 +2,7 @@
 Repositories with targets for downloaded and local Vulkan SDKs.
 """
 
-load("@aspect_bazel_lib//lib:repo_utils.bzl", "repo_utils")
+load("@bazel_lib//lib:repo_utils.bzl", "repo_utils")
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load(":resolve.bzl", "resolve_cpu")
 load(":sdk.bzl", "MACOS_ICDS")
