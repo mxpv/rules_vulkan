@@ -4,7 +4,7 @@ A rule to compile GLSL shaders.
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//vulkan:providers.bzl", "ShaderInfo")
-load("//vulkan/private:common.bzl", "resolve_includes")
+load("//vulkan/private:common.bzl", "normalize_stage", "resolve_includes")
 
 _STAGES = (
     "vert",
@@ -101,7 +101,7 @@ def _glsl_shader_impl(ctx):
             reflection = None,
             hash = None,
             depfile = None,
-            stage = stage,
+            stage = normalize_stage(stage),
             defines = ctx.attr.defines,
             target = ctx.attr.target_spv,
         ),

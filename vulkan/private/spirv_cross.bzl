@@ -3,19 +3,7 @@ spirv-cross wrapper
 """
 
 load("//vulkan:providers.bzl", "ShaderInfo")
-
-# Compiler stage names accepted by Slang and glslc.
-_STAGES = {
-    "vertex": "vert",
-    "fragment": "frag",
-    "pixel": "frag",
-    "compute": "comp",
-    "geometry": "geom",
-    "hull": "tesc",
-    "domain": "tese",
-    "amplification": "task",
-    "unknown": None,
-}
+load("//vulkan/private:common.bzl", "normalize_stage")
 
 def _spirv_cross_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
@@ -34,8 +22,7 @@ def _spirv_cross_impl(ctx):
         args.add(ctx.attr.backend, format = "--%s")
 
     shader_info = ctx.attr.src[ShaderInfo] if ShaderInfo in ctx.attr.src else None
-    stage = ctx.attr.stage or (shader_info.stage if shader_info else None)
-    stage = _STAGES.get(stage, stage)
+    stage = normalize_stage(ctx.attr.stage or (shader_info.stage if shader_info else None))
 
     if stage:
         args.add("--stage", stage)

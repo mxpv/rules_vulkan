@@ -3,6 +3,7 @@ load(":install_tests.bzl", "install_tests")
 load(":output_name_tests.bzl", "output_name_test")
 load(":shader_group_tests.bzl", "shader_group_tests")
 load(":spirv_tools_tests.bzl", "spirv_tools_tests")
+load(":stage_tests.bzl", "normalize_stage_test")
 load(":versions_tests.bzl", "versions_test_suite")
 
 glsl_stage_test(name = "glsl_stage_test")
@@ -14,5 +15,7 @@ output_name_test(name = "output_name_test")
 shader_group_tests(name = "shader_group_tests")
 
 spirv_tools_tests(name = "spirv_tools_tests")
+
+normalize_stage_test(name = "normalize_stage_test")
 
 versions_test_suite(name = "version_tests")

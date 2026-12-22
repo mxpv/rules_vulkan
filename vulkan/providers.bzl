@@ -15,7 +15,11 @@ ShaderInfo = provider(
         "hash": "Hash output file (if generated, HLSL-specific)",
         "depfile": "Dependency output file (if generated, Slang-specific)",
         "entry": "Shader entry point function name",
-        "stage": "Shader stage",
+        "stage": """
+        Shader stage, normalized to the short GLSL name (`vert`, `geom`, etc.) regardless of the source language. For
+        example, an HLSL `ps_6_0` target and the Slang stage `pixel` are both `frag`. `None` if the stage is not known,
+        such as for HLSL libraries.
+        """,
         "defines": "List of shader defines used during compilation",
         "target": "Compilation target (note: this depends on compiler used)",
     },

@@ -4,7 +4,7 @@ A rule to compile Slang shaders.
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//vulkan:providers.bzl", "ShaderInfo")
-load("//vulkan/private:common.bzl", "resolve_includes")
+load("//vulkan/private:common.bzl", "normalize_stage", "resolve_includes")
 
 def slang_extension(target, opts):
     """Returns the default output extension for the `target` attribute and slangc options."""
@@ -92,7 +92,7 @@ def _slang_shader_impl(ctx):
             reflection = reflection_file,
             hash = None,
             depfile = depfile_file,
-            stage = ctx.attr.stage,
+            stage = normalize_stage(ctx.attr.stage),
             defines = ctx.attr.defines,
             target = ctx.attr.target if ctx.attr.target else None,
         ),
