@@ -1,7 +1,7 @@
-"""Tests for shader stage normalization."""
+"""Tests for shader stage names."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//vulkan/private:common.bzl", "normalize_stage")
+load("//vulkan/private:stage.bzl", "hlsl_stage", "normalize_stage")
 
 def _normalize_stage_test_impl(ctx):
     env = unittest.begin(ctx)
@@ -26,3 +26,18 @@ def _normalize_stage_test_impl(ctx):
     return unittest.end(env)
 
 normalize_stage_test = unittest.make(_normalize_stage_test_impl)
+
+def _hlsl_stage_test_impl(ctx):
+    env = unittest.begin(ctx)
+    for target, expected in [
+        ("vs_6_0", "vert"),
+        ("ps_6_0", "frag"),
+        ("cs_6_0", "comp"),
+        ("as_6_5", "task"),
+        # Libraries can contain several stages.
+        ("lib_6_3", None),
+    ]:
+        asserts.equals(env, expected, hlsl_stage(target), target)
+    return unittest.end(env)
+
+hlsl_stage_test = unittest.make(_hlsl_stage_test_impl)

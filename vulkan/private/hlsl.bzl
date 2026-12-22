@@ -5,19 +5,7 @@ A rule to compile HLSL shaders using DirectXShaderCompiler (dxc).
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//vulkan:providers.bzl", "ShaderInfo")
 load("//vulkan/private:common.bzl", "resolve_includes")
-
-# Short GLSL stage names for HLSL target profiles. Library targets have none, as they can contain several stages.
-# See https://github.com/KhronosGroup/SPIRV-Cross/blob/d8e3e2b141b8c8a167b2e3984736a6baacff316c/main.cpp#L1151
-_STAGES = {
-    "vs": "vert",
-    "ps": "frag",
-    "cs": "comp",
-    "gs": "geom",
-    "hs": "tesc",
-    "ds": "tese",
-    "ms": "mesh",
-    "as": "task",
-}
+load("//vulkan/private:stage.bzl", "hlsl_stage")
 
 def _hlsl_shader_impl(ctx):
     sdk = ctx.toolchains["//vulkan:toolchain_type"].info
@@ -103,7 +91,7 @@ def _hlsl_shader_impl(ctx):
             reflection = reflection_file,
             hash = hash_file,
             depfile = None,
-            stage = _STAGES.get(ctx.attr.target[:2]),
+            stage = hlsl_stage(ctx.attr.target),
             defines = ctx.attr.defines,
             target = ctx.attr.target,
         ),
