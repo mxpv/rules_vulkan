@@ -105,7 +105,7 @@ def inspect_local_sdk(ctx, sdk):
     elif repo_utils.is_darwin(ctx):
         required.append("lib/libvulkan.dylib")
     elif not _installed(ctx, sdk, "lib/VulkanLoader/lib/libvulkan.so"):
-        # Older SDKs keep the loader next to other libraries.
+        # SDKs before 1.4.350 keep the loader next to other libraries.
         required.append("lib/libvulkan.so")
 
     components = _optional_components(ctx, sdk, watch = True)
@@ -191,7 +191,7 @@ def vulkan_env(os, sdk_root, icds = {}):
         "VK_ADD_LAYER_PATH": sdk_root + ("/Bin" if os == "windows" else "/share/vulkan/explicit_layer.d"),
     }
     if os == "linux":
-        # Same directories as in LunarG's setup-env.sh. Older SDKs don't have the first one.
+        # The loader has its own directory since SDK 1.4.350. Older SDKs keep it in lib.
         env["LD_LIBRARY_PATH"] = "{0}/lib/VulkanLoader/lib:{0}/lib".format(sdk_root)
     elif os == "macos" and icds:
         # The loader ignores this if VK_DRIVER_FILES is set, so users can still choose another driver.
