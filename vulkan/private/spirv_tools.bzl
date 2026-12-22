@@ -1,6 +1,6 @@
 """SPIR-V post-processing and validation."""
 
-load("@aspect_bazel_lib//lib:paths.bzl", "BASH_RLOCATION_FUNCTION", "to_rlocation_path")
+load("@bazel_lib//lib:paths.bzl", "BASH_RLOCATION_FUNCTION", "to_rlocation_path")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//vulkan:providers.bzl", "ShaderGroupInfo", "ShaderInfo")
 

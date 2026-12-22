@@ -3,7 +3,7 @@ load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 bzl_library(
     name = "bzl_lib",
     visibility = ["//visibility:public"],
-    deps = ["@aspect_bazel_lib//lib:repo_utils"],
+    deps = ["@bazel_lib//lib:repo_utils"],
 )
 
 bzl_library(
@@ -14,7 +14,7 @@ bzl_library(
         ":bzl_lib",
         ":resolve",
         ":sdk",
-        "@aspect_bazel_lib//lib:repo_utils",
+        "@bazel_lib//lib:repo_utils",
         "@bazel_skylib//lib:paths",
     ],
 )
@@ -76,7 +76,7 @@ bzl_library(
     visibility = ["//vulkan:__subpackages__"],
     deps = [
         "//vulkan:providers",
-        "@aspect_bazel_lib//lib:paths",
+        "@bazel_lib//lib:paths",
         "@bazel_skylib//lib:shell",
     ],
 )
@@ -87,7 +87,7 @@ bzl_library(
     visibility = ["//vulkan:__subpackages__"],
     deps = [
         ":bzl_lib",
-        "@aspect_bazel_lib//lib:repo_utils",
+        "@bazel_lib//lib:repo_utils",
     ],
 )
 
