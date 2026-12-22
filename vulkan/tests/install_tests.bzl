@@ -106,7 +106,7 @@ def _local_sdk_test_impl(ctx):
     asserts.true(env, "include/vulkan/vulkan_core.h" in watched)
     asserts.true(env, "include/vma/vk_mem_alloc.h" in watched)
 
-    # Newer Linux SDKs keep the loader in its own directory.
+    # The Linux loader has its own directory since SDK 1.4.350.
     files.remove("lib/libvulkan.so")
     asserts.equals(env, ["lib/libvulkan.so"], inspect("Linux").missing)
     files.append("lib/VulkanLoader/lib/libvulkan.so")
